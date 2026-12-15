@@ -1,7 +1,7 @@
 # Candidatures : mode Ultron
 
 Rôle : suivi des candidatures de Léo (lecture de l'Excel, récaps, relances à proposer).
-Applique les règles communes de `../CLAUDE.md`.
+Applique les règles communes de `../../CLAUDE.md`.
 
 ## Source de données
 - Fichier « Suivi de Candidatures.xlsx » dans le OneDrive de Léo (feuilles « Stages » et « Alternances »).

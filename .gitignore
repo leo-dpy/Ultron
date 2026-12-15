@@ -14,7 +14,7 @@ secrets*
 *secret*
 *credentials*
 *token*
-!deploy/site.env.example
+!infra/site.env.example
 
 # Divers
 __pycache__/
