@@ -192,10 +192,15 @@ def test_rendu_echappe():
 def test_planificateur():
     from datetime import datetime
     from ultron import planificateur
-    lundi_19h = datetime(2026, 12, 14, 19, 0, tzinfo=db.now_local().tzinfo)
-    noms = [n for n, _ in planificateur.a_lancer(lundi_19h)]
-    assert "bourse_pourquoi" in noms and "recherche_offres" in noms
-    samedi = datetime(2026, 12, 19, 19, 0, tzinfo=db.now_local().tzinfo)
-    assert "bourse_pourquoi" not in [n for n, _ in planificateur.a_lancer(samedi)]
-    db.set_reglage("auto:bourse_pourquoi", "2026-12-14")
-    assert "bourse_pourquoi" not in [n for n, _ in planificateur.a_lancer(lundi_19h)]
+    tz = db.now_local().tzinfo
+    noms = lambda n: [x[0] for x in planificateur.a_lancer(n)]  # noqa: E731
+    lundi_19h = datetime(2026, 12, 14, 19, 0, tzinfo=tz)
+    assert "bourse_pourquoi" in noms(lundi_19h)
+    assert "recherche_offres" not in noms(lundi_19h)              # 08:00 + 3 h dépassé : pas de rafale
+    assert "bourse_pourquoi" not in noms(datetime(2026, 12, 19, 19, 0, tzinfo=tz))   # samedi
+    did = db.run("INSERT INTO demandes (mode, question, statut, fini_le) VALUES ('bourse','x','fini',?)", "2026-12-14T18:01:00")
+    db.set_reglage("auto:bourse_pourquoi", f"2026-12-14|{did}|1")
+    assert "bourse_pourquoi" not in noms(lundi_19h)
+    db.run("UPDATE demandes SET statut='erreur' WHERE id=?", did)
+    assert "bourse_pourquoi" in noms(datetime(2026, 12, 14, 19, 5, tzinfo=tz))   # échec il y a plus d'1 h : on réessaie
+    assert "bourse_pourquoi" not in noms(datetime(2026, 12, 14, 18, 30, tzinfo=tz))
