@@ -116,7 +116,9 @@ def page(request: Request, jour: str = "", comp: str = "", match: str = "", ligu
     comps = espn.competitions_page()
     if ligue and not comp:
         comp = ligue
-    comp = comp if comp in comps else comps[0]
+    if comp not in comps:
+        prochains = espn.prochains_suivis(comps, 7)          # la compétition où une équipe suivie joue le plus tôt
+        comp = prochains[0]["ligue"] if prochains else comps[0]
     j = date.fromisoformat(jour) if jour else auj
     ms, src = espn.matchs_periode([comp], j, 1 if jour else 7)
     liste = ms if tous else [x for x in ms if x["suivi"]]

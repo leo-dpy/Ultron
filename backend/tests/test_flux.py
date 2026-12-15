@@ -8,6 +8,7 @@ from pathlib import Path
 ICI = Path(__file__).parent
 os.environ["ULTRON_DATA"] = tempfile.mkdtemp(prefix="ultron-t-")
 os.environ["ULTRON_CLAUDE_BIN"] = str(ICI / "fake_claude.py")
+os.environ["ULTRON_AUTO"] = "0"
 os.environ.setdefault("ICAL_ECOLE_URL", "")
 sys.path.insert(0, str(ICI.parent))
 sys.path.insert(0, str(ICI))
@@ -186,3 +187,15 @@ def test_rendu_echappe():
     from ultron import rendu
     h = str(rendu.md("<script>alert(1)</script> **gras** [lien](https://a.fr)"))
     assert "<script>" not in h and "<b>gras</b>" in h and 'href="https://a.fr"' in h
+
+
+def test_planificateur():
+    from datetime import datetime
+    from ultron import planificateur
+    lundi_19h = datetime(2026, 12, 14, 19, 0, tzinfo=db.now_local().tzinfo)
+    noms = [n for n, _ in planificateur.a_lancer(lundi_19h)]
+    assert "bourse_pourquoi" in noms and "recherche_offres" in noms
+    samedi = datetime(2026, 12, 19, 19, 0, tzinfo=db.now_local().tzinfo)
+    assert "bourse_pourquoi" not in [n for n, _ in planificateur.a_lancer(samedi)]
+    db.set_reglage("auto:bourse_pourquoi", "2026-12-14")
+    assert "bourse_pourquoi" not in [n for n, _ in planificateur.a_lancer(lundi_19h)]

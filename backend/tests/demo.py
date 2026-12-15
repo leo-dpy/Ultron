@@ -51,13 +51,15 @@ def seed() -> None:
     asm, ol = eq("Monaco", "Monaco", "ASM", "#E2001A", eid="174"), eq("Lyon", "Lyon", "OL", "#3A6FD8", dom=False, eid="167")
     j1, j2, j4 = auj + timedelta(days=1), auj + timedelta(days=3), auj + timedelta(days=4)
     l1 = [match("401", "fra.1", j1, "21:00", lil, om), match("402", "fra.1", j2, "21:00", psg, rcl), match("403", "fra.1", j4, "20:45", asm, ol)]
-    put(f"espn:sbp:fra.1:{auj:%Y%m%d}:7", l1)
+    for k in range(15):
+        j = auj + timedelta(days=k)
+        for lg in ("fra.1", "eng.1", "esp.1", "ger.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "ita.1"):
+            put(f"espn:sb:{lg}:{j:%Y%m%d}", [])
+    for m in l1:
+        k = f"espn:sb:fra.1:{m['debut'][:10].replace('-', '')}"
+        put(k, (db.cache_get(k) or ([], ""))[0] + [m])
     liv, mci = eq("Liverpool", "Liverpool", "LIV", "#C8102E", eid="364"), eq("Manchester City", "Man City", "MCI", "#6CABDD", dom=False, eid="382")
-    put(f"espn:sbp:eng.1:{auj:%Y%m%d}:7", [match("501", "eng.1", j1, "17:30", liv, mci)])
-    put(f"espn:sbp:esp.1:{auj:%Y%m%d}:7", [])
-    put(f"espn:sbp:ger.1:{auj:%Y%m%d}:7", [])
-    for c in ("uefa.champions", "uefa.europa", "uefa.europa.conf"):
-        put(f"espn:sbp:{c}:{auj:%Y%m%d}:7", [])
+    put(f"espn:sb:eng.1:{j1:%Y%m%d}", [match("501", "eng.1", j1, "17:30", liv, mci)])
     tab = [("Paris Saint-Germain", "PSG", 35, "+19", "Champions League"), ("Marseille", "Marseille", 27, "+11", "Champions League"),
            ("Lens", "Lens", 26, "+8", "Champions League"), ("Lille", "Lille", 24, "+6", "Champions League Qualifiers"),
            ("Monaco", "Monaco", 23, "+5", "Europa League"), ("Nice", "Nice", 21, "+3", "Conference League Qualifiers"),

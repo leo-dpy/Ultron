@@ -20,5 +20,5 @@
   {% for n in yahoo_news.valeur %}
   <a class="c10" href="{{ n.lien }}" target="_blank" rel="noopener" style="background:var(--surf);padding:12px 16px;color:var(--tx)"><span style="display:block;font-weight:700;font-size:14px">{{ n.titre }}</span><span class="sub" style="display:block;margin-top:4px">{{ n.date }} · {{ n.source }}</span></a>
   {% endfor %}
-  {% else %}<div class="sub">Pas d'actus pour l'instant : clique sur « Trier par impact » pour que Friday les cherche.</div>{% endif %}
+  {% else %}<div class="sub">Pas d'actus pour l'instant : Friday les trie chaque soir à 18 h, ou maintenant avec « Trier par impact ».</div>{% endif %}
 </div>

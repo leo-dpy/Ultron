@@ -215,8 +215,7 @@ Lis les feuilles « Stages » et « Alternances ». Pour chaque ligne remplie, d
 Mets "" quand une case est vide. Les dates au format AAAA-MM-JJ. Réponds UNIQUEMENT par un bloc ```json contenant la liste."""
 
 
-@router.post("/candidatures/actualiser", response_class=HTMLResponse)
-async def actualiser(request: Request) -> HTMLResponse:
+def lancer_lecture_excel() -> int:
     ou = (f"Identifiant du fichier : {config.EXCEL_URI} (lis-le avec read_resource)." if config.EXCEL_URI else
           "Trouve-le en parcourant le drive depuis drive:///users/me (sharepoint_search ne le trouve pas).")
 
@@ -230,7 +229,12 @@ async def actualiser(request: Request) -> HTMLResponse:
         else:
             db.run("UPDATE demandes SET statut='erreur', reponse='Excel lu mais aucune ligne reconnue.' WHERE id=?", did)
 
-    did = demandes.creer("candidatures", "excel", "Actualiser : relire l'Excel", PROMPT_EXCEL.format(ou=ou), apres)
+    return demandes.creer("candidatures", "excel", "Actualiser : relire l'Excel", PROMPT_EXCEL.format(ou=ou), apres)
+
+
+@router.post("/candidatures/actualiser", response_class=HTMLResponse)
+async def actualiser(request: Request) -> HTMLResponse:
+    did = lancer_lecture_excel()
     return _web().fragment(request, "partials/demande.html", d=demandes.lire(did), cible="flottant")
 
 
@@ -274,8 +278,7 @@ CV :
 {cv}"""
 
 
-@router.post("/candidatures/chercher", response_class=HTMLResponse)
-async def chercher(request: Request) -> HTMLResponse:
+def lancer_recherche() -> int:
     deja = sorted({c["entreprise"] for c in mes_candidatures()} |
                   {o["entreprise"] for o in db.rows("SELECT entreprise FROM offres") if o["entreprise"]})
 
@@ -290,7 +293,12 @@ async def chercher(request: Request) -> HTMLResponse:
         db.run("UPDATE demandes SET reponse=? WHERE id=?", f"{n} offre(s) ajoutée(s) à « Proposées pour toi ».\n\n" + res.texte, did)
 
     prompt = PROMPT_RECHERCHE.format(deja=", ".join(deja) or "aucune", cv=cv_texte()[:5000] or "(CV absent)")
-    did = demandes.creer("candidatures", "recherche", "Chercher des offres", prompt, apres)
+    return demandes.creer("candidatures", "recherche", "Chercher des offres", prompt, apres)
+
+
+@router.post("/candidatures/chercher", response_class=HTMLResponse)
+async def chercher(request: Request) -> HTMLResponse:
+    did = lancer_recherche()
     return _web().fragment(request, "partials/demande.html", d=demandes.lire(did), cible="flottant")
 
 

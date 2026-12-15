@@ -21,13 +21,18 @@ def _foot_ctx(comp: str | None) -> dict:
     auj = db.now_local().date()
     coupes = espn.semaine_de_coupe(auj)
     onglets = espn.COUPES if coupes else espn.CHAMPIONNATS_ACCUEIL
-    comp = comp if comp in onglets else onglets[0]
+    if comp not in onglets:
+        # onglet par défaut : la compétition où une équipe suivie joue le plus tôt
+        prochains = espn.prochains_suivis(onglets, 14)
+        comp = prochains[0]["ligue"] if prochains else onglets[0]
     ms, d = espn.matchs_periode([comp], auj, 7)
-    a_venir = [m for m in ms if m["etat"] != "post"]
-    suivis = [m for m in a_venir if m["suivi"]] or a_venir
+    a_venir = [m for m in ms if m["etat"] != "post" and m["suivi"]]
+    if not a_venir:
+        ms, d = espn.matchs_periode([comp], auj, 14)
+        a_venir = [m for m in ms if m["etat"] != "post" and m["suivi"]]
     tableau = espn.places_europeennes(comp) if comp not in espn.COUPES else espn.classement(comp)
     avis = {r["match_id"]: r for r in db.rows("SELECT match_id FROM avis")}
-    return {"onglets": [(c, espn.COURT[c]) for c in onglets], "comp": comp, "matchs": suivis[:3], "foot": d,
+    return {"onglets": [(c, espn.COURT[c]) for c in onglets], "comp": comp, "matchs": a_venir[:3], "foot": d,
             "tableau": tableau, "avis_ids": avis}
 
 
@@ -38,15 +43,30 @@ def _offres_nouvelles() -> int:
 
 @router.get("/", response_class=HTMLResponse)
 def accueil(request: Request) -> HTMLResponse:
+    """La page s'affiche tout de suite ; les cartes qui appellent des API se chargent ensuite (HTMX)."""
     n = db.now_local()
     jours, ec = agenda.semaine(n.date())
     return _web().page(
         request, "accueil.html", active="accueil", persona=None,
-        bonjour="Bonjour" if 5 <= n.hour < 18 else "Bonsoir",
-        maintenant=n, meteo=meteo.meteo(), pve=proxmox.etat(),
+        bonjour="Bonjour" if 5 <= n.hour < 18 else "Bonsoir", maintenant=n,
         relances=demandes.a_relancer(), taches=db.rows("SELECT * FROM taches ORDER BY faite, id DESC"),
-        appareils=switchbot.etats(), jours=jours, ecole=ec,
-        etf=bourse.cours("1M"), etf_j=bourse.cours("1J"), n_offres=_offres_nouvelles(), **_foot_ctx(None))
+        jours=jours, ecole=ec, n_offres=_offres_nouvelles())
+
+
+@router.get("/accueil/entete", response_class=HTMLResponse)
+def entete(request: Request) -> HTMLResponse:
+    return _web().fragment(request, "partials/accueil_entete.html", meteo=meteo.meteo(), pve=proxmox.etat())
+
+
+@router.get("/accueil/etf", response_class=HTMLResponse)
+def carte_etf(request: Request) -> HTMLResponse:
+    return _web().fragment(request, "partials/accueil_etf.html", etf=bourse.cours("1M"), etf_j=bourse.cours("1J"))
+
+
+@router.get("/accueil/domotique", response_class=HTMLResponse)
+def carte_domotique(request: Request) -> HTMLResponse:
+    html = "".join(_web().templates.get_template("partials/tuile.html").render(a=a) for a in switchbot.etats().values())
+    return HTMLResponse(html)
 
 
 @router.get("/accueil/planning", response_class=HTMLResponse)

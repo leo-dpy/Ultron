@@ -1,6 +1,7 @@
 """Application FastAPI : gabarits, filtres et routes communes (demandes, actions)."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 
@@ -76,6 +77,9 @@ def toast(message: str, annuler: str = "") -> Markup:
 async def _demarrage() -> None:
     demandes.memoriser_boucle()
     db.init()
+    if config.env("ULTRON_AUTO", "1") == "1":
+        from . import planificateur
+        demandes._TACHES.add(asyncio.get_running_loop().create_task(planificateur.boucle()))
     # Demandes coupées par un redémarrage : on les marque en erreur
     db.run("UPDATE demandes SET statut='erreur', reponse='interrompue (redémarrage du serveur)' WHERE statut='en_cours'")
     # Migrations légères (colonnes ajoutées après coup)

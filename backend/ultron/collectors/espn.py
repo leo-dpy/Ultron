@@ -56,6 +56,12 @@ def competitions_page() -> list[str]:
 
 # --- Matchs ---------------------------------------------------------------
 
+def _score(v) -> str:
+    if isinstance(v, dict):
+        return str(v.get("displayValue", v.get("value", "")))
+    return "" if v is None else str(v)
+
+
 def _equipe(c: dict) -> dict:
     t = c.get("team", {})
     return {
@@ -64,7 +70,7 @@ def _equipe(c: dict) -> dict:
         "abbr": t.get("abbreviation", "")[:3],
         "couleur": "#" + (t.get("color") or "8D96A3"),
         "logo": t.get("logo", ""),
-        "score": c.get("score", ""), "gagnant": bool(c.get("winner")),
+        "score": _score(c.get("score")), "gagnant": bool(c.get("winner")),
         "forme": c.get("form", ""),
         "domicile": c.get("homeAway") == "home",
     }
@@ -84,33 +90,50 @@ def _match(e: dict, ligue: str) -> dict:
     }
 
 
+def _evenements(url: str) -> list[dict]:
+    d = get_json(url)
+    if "events" not in d:                       # ESPN répond {"code":400,...} sur une requête refusée
+        raise RuntimeError(d.get("message", "réponse ESPN inattendue"))
+    return d["events"]
+
+
 def matchs(ligue: str, jour: date) -> Donnee:
+    """Matchs d'une ligue pour UN jour (ESPN refuse les plages de dates)."""
     cle = f"espn:sb:{ligue}:{jour:%Y%m%d}"
-    ttl = 60 if jour == datetime.now(config.TZ).date() else 1800
+    auj = datetime.now(config.TZ).date()
+    ttl = 60 if jour == auj else 1800 if jour > auj else 6 * 3600
     url = f"{SITE}/{ligue}/scoreboard?dates={jour:%Y%m%d}"
-    return obtenir(cle, ttl, "ESPN", lambda: [_match(e, ligue) for e in get_json(url).get("events", [])])
+    return obtenir(cle, ttl, "ESPN", lambda: [_match(e, ligue) for e in _evenements(url)])
 
 
 def matchs_periode(ligues: list[str], debut: date, jours: int) -> tuple[list[dict], Donnee]:
-    """Tous les matchs de plusieurs ligues sur N jours (une requête par ligue)."""
-    fin = debut + timedelta(days=jours - 1)
+    """Tous les matchs de plusieurs ligues sur N jours : une requête par ligue et par jour, en parallèle."""
+    from concurrent.futures import ThreadPoolExecutor
+    taches = [(lg, debut + timedelta(days=k)) for lg in ligues for k in range(jours)]
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        res = list(ex.map(lambda t: matchs(*t), taches))
     tous: list[dict] = []
     derniere = Donnee(source="ESPN")
-    for lg in ligues:
-        cle = f"espn:sbp:{lg}:{debut:%Y%m%d}:{jours}"
-        url = f"{SITE}/{lg}/scoreboard?dates={debut:%Y%m%d}-{fin:%Y%m%d}"
-        d = obtenir(cle, 120, "ESPN", lambda url=url, lg=lg: [_match(e, lg) for e in get_json(url).get("events", [])])
+    for d in res:
         if d.ok:
             tous += d.valeur
+            derniere = d
+        elif not derniere.ok:
             derniere = d
     tous.sort(key=lambda m: m["debut"])
     return tous, derniere
 
 
+def prochains_suivis(ligues: list[str], jours: int = 14) -> list[dict]:
+    """Prochains matchs (pas encore joués) des équipes suivies, toutes ligues confondues."""
+    ms, _ = matchs_periode(ligues, datetime.now(config.TZ).date(), jours)
+    return [m for m in ms if m["suivi"] and m["etat"] != "post"]
+
+
 def semaine_de_coupe(jour: date) -> bool:
     """Vrai si des matchs de coupe d'Europe ont lieu dans les 7 jours."""
     ms, _ = matchs_periode(COUPES, jour, 7)
-    return bool(ms)
+    return any(m["suivi"] for m in ms)
 
 
 # --- Classement -------------------------------------------------------------

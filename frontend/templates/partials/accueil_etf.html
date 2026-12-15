@@ -1,0 +1,8 @@
+{% import "partials/ui.html" as ui %}
+<h2 class="eye">ETF PEA Monde {{ ui.src(etf_j) }}</h2>
+{% if etf_j.ok %}{% set v = etf_j.valeur.variation %}
+<div class="row" style="gap:16px"><div style="flex:0 0 auto"><div class="num" style="font-size:32px">{{ etf_j.valeur.prix|fr }} €</div>
+  <div class="num" style="font-size:13px;margin-top:2px;color:{{ 'var(--green)' if v and v >= 0 else 'var(--red-soft)' }}">{{ '+' if v and v >= 0 }}{{ v|fr(1) }} % aujourd'hui</div></div>
+  {% if etf.ok %}<svg viewBox="0 0 300 70" role="img" aria-label="Évolution sur un mois" style="flex:1;min-width:0;height:72px" preserveAspectRatio="none"><path d="{{ sparkline(etf.valeur.points) }}" fill="none" stroke="{{ 'var(--green)' if etf.valeur.variation and etf.valeur.variation >= 0 else 'var(--red-tx)' }}" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>{% endif %}
+</div>
+{% else %}{{ ui.indispo(etf_j) }}{% endif %}

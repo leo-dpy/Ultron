@@ -68,7 +68,8 @@ PROMPT_POURQUOI = """Explique à Léo pourquoi son ETF a bougé AUJOURD'HUI. Don
 {donnees}
 Cherche les actus du jour (WebSearch) qui expliquent le mouvement. Explique, ne prévois rien, ne conseille rien.
 Réponds UNIQUEMENT par un bloc ```json :
-{{"phrase":"1 phrase","points":["raison 1","raison 2"],"sources":["nom du site, heure"]}}
+{{"phrase":"1 phrase de 25 mots maximum","points":["raison courte (15 mots maximum)", "..."],"sources":["nom du site"]}}
+Au plus 3 points.
 Si le cours du jour est indisponible, mets "phrase":"Cours du jour indisponible." et points vide."""
 
 PROMPT_ACTUS = """Trouve les 10 actus récentes (48 h) qui touchent le plus l'ETF de Léo (MSCI World : ~70 % États-Unis,
@@ -79,11 +80,11 @@ Réponds UNIQUEMENT par un bloc ```json : liste de
 {{"titre":"...","quand":"il y a 2 h","impact":"Fort|Moyen|Faible","pour_etf":"...","source":"site","lien":"https://..."}}"""
 
 
-@router.post("/bourse/pourquoi", response_class=HTMLResponse)
-async def pourquoi(request: Request) -> HTMLResponse:
+def lancer_pourquoi() -> int:
     async def apres(did: int, res: claude.Resultat) -> None:
         v = claude.premier_json(res.texte)
         if isinstance(v, dict) and v.get("phrase"):
+            v["points"] = [str(p)[:160] for p in (v.get("points") or [])][:3]
             v.update(jour=db.now_iso()[:10], heure=db.now_iso()[11:16], etapes=res.etapes)
             db.set_reglage("friday:pourquoi", json.dumps(v, ensure_ascii=False))
         else:
@@ -92,6 +93,12 @@ async def pourquoi(request: Request) -> HTMLResponse:
     did = demandes.creer("bourse", "bourse:pourquoi", "Pourquoi ça a bougé aujourd'hui",
                          demandes.entete("bourse") + PROMPT_POURQUOI.format(donnees=_donnees_prompt()), apres)
     db.set_reglage("friday:pourquoi:demande", str(did))
+    return did
+
+
+@router.post("/bourse/pourquoi", response_class=HTMLResponse)
+async def pourquoi(request: Request) -> HTMLResponse:
+    lancer_pourquoi()
     return bloc_pourquoi(request)
 
 
@@ -100,8 +107,7 @@ def bloc_pourquoi(request: Request) -> HTMLResponse:
     return _web().fragment(request, "partials/bourse_pourquoi.html", **_ctx("1M"))
 
 
-@router.post("/bourse/actus", response_class=HTMLResponse)
-async def actus(request: Request) -> HTMLResponse:
+def lancer_actus() -> int:
     async def apres(did: int, res: claude.Resultat) -> None:
         v = claude.premier_json(res.texte)
         lst = v if isinstance(v, list) else [v] if isinstance(v, dict) else []
@@ -115,6 +121,12 @@ async def actus(request: Request) -> HTMLResponse:
     did = demandes.creer("bourse", "bourse:actus", "Actus qui touchent ton ETF",
                          demandes.entete("bourse") + PROMPT_ACTUS.format(donnees=_donnees_prompt()), apres)
     db.set_reglage("friday:actus:demande", str(did))
+    return did
+
+
+@router.post("/bourse/actus", response_class=HTMLResponse)
+async def actus(request: Request) -> HTMLResponse:
+    lancer_actus()
     return bloc_actus(request)
 
 
