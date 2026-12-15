@@ -33,6 +33,9 @@ def reste() -> None:
     bourse.actus()
     meteo.meteo()
     agenda.semaine(db.now_local().date())
+    from .collectors import tapo
+    if tapo.configure():
+        tapo.etats()
 
 
 async def boucle() -> None:
