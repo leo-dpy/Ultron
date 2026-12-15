@@ -394,9 +394,9 @@ async def chercher(request: Request) -> HTMLResponse:
 
 # --- Cycle d'une offre --------------------------------------------------------------------
 
-PROMPT_LETTRE = """Rédige la lettre de motivation de Léo Dupuy pour cette offre. Français, 180 à 230 mots, ton direct et sobre.
-Uniquement des faits présents dans le CV ou l'offre : n'invente AUCUNE expérience, date, chiffre ni compétence.
-Commence par « Madame, Monsieur, » et termine par « Léo Dupuy ». Pas d'adresse ni d'objet. Rien d'autre que la lettre.
+PROMPT_LETTRE = """Rédige la lettre de motivation de Léo Dupuy pour cette offre, en suivant à la lettre la partie « Écriture » de ton CLAUDE.md.
+Si l'offre a une URL, lis-la d'abord (WebFetch) pour trouver les missions précises.
+Pas d'adresse ni d'objet. Réponds uniquement par la lettre, sans commentaire.
 Offre :
 {offre}
 CV de Léo :

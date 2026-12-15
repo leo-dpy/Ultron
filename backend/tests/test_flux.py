@@ -266,3 +266,22 @@ def test_cv_et_reevaluation(c):
     assert db.row("SELECT * FROM demandes WHERE page='recherche:reeval'")
     r = c.get("/candidatures/offre/%d/apercu" % oid)
     assert "Candidater" in r.text and "Ignorer" in r.text
+
+
+def test_menage(tmp_path):
+    from ultron import menage
+    db.run("INSERT INTO demandes (mode, question, statut, cree_le) VALUES ('accueil','vieux','fini',datetime('now','-8 days'))")
+    db.run("INSERT INTO demandes (mode, question, statut) VALUES ('accueil','recent','fini')")
+    db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('vieille','moi','x',datetime('now','-9 days'))")
+    db.run("INSERT INTO messages (candidature, role, texte) VALUES ('active','moi','x')")
+    menage.base()
+    assert not db.row("SELECT 1 FROM demandes WHERE question='vieux'") and db.row("SELECT 1 FROM demandes WHERE question='recent'")
+    assert not db.row("SELECT 1 FROM messages WHERE candidature='vieille'") and db.row("SELECT 1 FROM messages WHERE candidature='active'")
+    p = tmp_path / "-opt-ultron-modes-foot"; p.mkdir()
+    autre = tmp_path / "-home-leo-perso"; autre.mkdir()
+    for f in (p / "a.jsonl", p / "b.jsonl", autre / "c.jsonl"):
+        f.write_text("x")
+    os.utime(p / "a.jsonl", (time.time() - 8 * 86400,) * 2)
+    os.utime(autre / "c.jsonl", (time.time() - 8 * 86400,) * 2)
+    assert menage.claude_code(tmp_path) == 1
+    assert not (p / "a.jsonl").exists() and (p / "b.jsonl").exists() and (autre / "c.jsonl").exists()

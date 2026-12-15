@@ -147,7 +147,7 @@ textarea.field{padding:8px 10px;line-height:1.5;resize:none}
 .dock-ask::before{content:'';position:absolute;inset:1px;clip-path:inherit;background:var(--card);z-index:-1}
 .dock-ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:500 14px var(--fb);min-height:40px}
 .dock-ask .who{font:700 11px var(--fh);letter-spacing:.14em}
-.kbd{font:500 11px var(--fm);color:var(--tx2);border:1px solid var(--ring);padding:3px 6px}
+.kbd{font:500 11px var(--fm);color:var(--tx2);background:var(--surf);padding:4px 7px;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
 .floating{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;width:640px;max-height:min(62vh,600px);z-index:30;box-shadow:var(--shadow)}
 
 /* Thème */

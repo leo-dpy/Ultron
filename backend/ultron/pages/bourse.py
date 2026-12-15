@@ -139,7 +139,8 @@ def bloc_actus(request: Request) -> HTMLResponse:
 
 @router.get("/api/bourse/etf", response_class=PlainTextResponse)
 def api_etf(request: Request, periode: str = "1J") -> str:
-    if request.client is None or request.client.host not in ("127.0.0.1", "::1", "testclient"):
+    if (request.client is None or request.client.host not in ("127.0.0.1", "::1", "testclient")
+            or "cf-connecting-ip" in request.headers or "x-forwarded-for" in request.headers):   # jamais via Cloudflare
         raise HTTPException(403)
     d = bourse.cours(periode if periode in PERIODES else "1J")
     if not d.ok:
