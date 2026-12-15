@@ -46,4 +46,22 @@
     tick();
   });
   document.addEventListener('DOMContentLoaded', tick);
+
+  // La réponse flottante suit Léo d'une page à l'autre (fermée seulement par ✕ ou Échap)
+  const CLE = 'ultron-demande';
+  function retenir() {
+    const f = document.querySelector('#flottant .floating[data-dem]');
+    try { if (f) localStorage.setItem(CLE, f.dataset.dem); } catch (e) {}
+  }
+  function oublier() { try { localStorage.removeItem(CLE); } catch (e) {} }
+  document.body.addEventListener('htmx:afterSettle', retenir);
+  document.addEventListener('click', e => { if (e.target.closest('.floating [data-fermer]')) oublier(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') oublier(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    let id = null; try { id = localStorage.getItem(CLE); } catch (e) {}
+    const zone = document.getElementById('flottant');
+    if (id && zone && !zone.children.length && window.htmx)
+      htmx.ajax('GET', '/demande/' + encodeURIComponent(id) + '?cible=flottant', {target: '#flottant', swap: 'innerHTML'})
+        .then(() => { if (!zone.children.length) oublier(); }).catch(oublier);
+  });
 })();

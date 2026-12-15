@@ -17,7 +17,7 @@
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
     <div class="c10" style="background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="eye">Lettre et CV</div>
       <span>{% if c.offre and c.offre.lettre %}Lettre gardée <span class="sub">· {{ c.offre.date_envoi[8:10] }}/{{ c.offre.date_envoi[5:7] }}</span>{% else %}<span class="sub">Lettre : pas dans Ultron</span>{% endif %}</span>
-      <span>CV actif <span class="sub">· le seul gardé</span></span></div>
+      {% if cv and cv.lisible %}<span>CV actif <span class="sub">· {{ cv.nom }} du {{ cv.date.strftime('%d/%m') }}</span></span>{% else %}<span class="warn">Aucun CV dans Ultron : « Ajouter mon CV » en haut</span>{% endif %}</div>
     <div class="c10" style="background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="eye">Bloque ou pas</div>
       {% if c.offre and (c.offre.colle or c.offre.bloque) %}
       {% if c.offre.colle %}<span><b class="ok">✓</b>&nbsp; {{ c.offre.colle }}</span>{% endif %}{% if c.offre.bloque %}<span><b class="warn">!</b>&nbsp; {{ c.offre.bloque }}</span>{% endif %}

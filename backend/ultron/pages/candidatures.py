@@ -182,7 +182,7 @@ def page(request: Request, sel: str = "") -> HTMLResponse:
 
 
 def _fiche(c: dict) -> dict:
-    return {"c": c, "etapes": etapes(c), "messages": chat_messages(c["cle"])}
+    return {"c": c, "etapes": etapes(c), "messages": chat_messages(c["cle"]), "cv": cv_info()}
 
 
 @router.get("/candidatures/offres", response_class=HTMLResponse)
@@ -392,6 +392,14 @@ def _lettre_en_cours(oid: int) -> int | None:
         if d and d["statut"] == "en_cours":
             return int(did)
     return None
+
+
+@router.get("/candidatures/offre/{oid}/apercu", response_class=HTMLResponse)
+def apercu_offre(request: Request, oid: int) -> HTMLResponse:
+    o = db.row("SELECT * FROM offres WHERE id=?", oid)
+    if not o:
+        return HTMLResponse('<div class="sub">Offre introuvable.</div>')
+    return _web().fragment(request, "partials/cand_apercu.html", o=o)
 
 
 @router.get("/candidatures/offre/{oid}", response_class=HTMLResponse)

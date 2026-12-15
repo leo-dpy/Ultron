@@ -5,7 +5,7 @@
   <span class="sub hide-m" style="margin-right:6px">{% if lu_le %}Excel lu le {{ lu_le[8:10] }}/{{ lu_le[5:7] }} à {{ lu_le[11:16] }}{% else %}Excel jamais lu{% endif %}</span>
   <button class="btn" hx-post="/candidatures/actualiser" hx-target="#flottant" hx-swap="innerHTML">Actualiser</button>
   <form hx-post="/candidatures/cv" hx-encoding="multipart/form-data" hx-target="#toast" hx-trigger="change" style="display:contents">
-    <label class="btn" style="cursor:pointer" title="{{ cv.nom ~ ' · ' ~ cv.date.strftime('%d/%m') if cv else 'Aucun CV' }}"><span class="c4" style="font:700 10px var(--fh);color:var(--red-soft);background:var(--red-bg);padding:2px 5px">{{ (cv.nom.split('.')[-1]|upper) if cv else 'CV' }}</span>Modifier le CV
+    <label class="btn {{ 'btn-r' if not (cv and cv.lisible) }}" style="cursor:pointer" title="{{ cv.nom ~ ' · ' ~ cv.date.strftime('%d/%m') if cv else 'Aucun CV' }}"><span class="c4" style="font:700 10px var(--fh);color:var(--red-soft);background:var(--red-bg);padding:2px 5px">{{ (cv.nom.split('.')[-1]|upper) if cv else 'CV' }}</span>{{ 'Modifier le CV' if cv and cv.lisible else 'Ajouter mon CV' }}
       <input type="file" name="fichier" accept=".pdf,.docx,.txt,.md" class="sr"></label>
   </form>
 {% endblock %}
