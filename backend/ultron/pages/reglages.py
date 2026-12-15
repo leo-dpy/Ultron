@@ -18,7 +18,7 @@ CHAMPS = [  # (clé, libellé, aide)
     ("SWITCHBOT_SECRET", "Clé secrète SwitchBot", "Même écran que le jeton"),
 ]
 CLES = {c for c, _, _ in CHAMPS}
-CACHES = {"ICAL_ECOLE_URL": "ical:ecole:%", "ICAL_PERSO_URL": "ical:google:%", "SWITCHBOT_TOKEN": "switchbot:%",
+CACHES = {"ICAL_ECOLE_URL": "ical:%ecole:%", "ICAL_PERSO_URL": "ical:%google:%", "SWITCHBOT_TOKEN": "switchbot:%",
           "SWITCHBOT_SECRET": "switchbot:%"}
 CGNAT = ipaddress.ip_network("100.64.0.0/10")     # Tailscale
 

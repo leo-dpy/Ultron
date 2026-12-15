@@ -107,7 +107,7 @@ def _lire(source: str, debut: date, fin: date) -> Donnee:
                 out.append(e)
         return out
     ttl = 3600 if lien else 86400
-    d = obtenir(f"ical:{source}:{debut}:{f.stat().st_mtime if f.exists() and not lien else 'lien'}", ttl, nom, charger)
+    d = obtenir(f"ical:v2:{source}:{debut}:{f.stat().st_mtime if f.exists() and not lien else 'lien'}", ttl, nom, charger)
     if d.ok and not lien:
         d.source = nom + " (fichier importé)"
     return d
@@ -125,7 +125,7 @@ def importer(source: str, contenu: bytes) -> int:
     if not n:
         raise ValueError("aucun événement dans ce fichier")
     fichier(source).write_bytes(contenu)
-    db.run("DELETE FROM cache WHERE cle LIKE ?", f"ical:{source}:%")
+    db.run("DELETE FROM cache WHERE cle LIKE ?", f"ical:%{source}:%")
     return n
 
 
