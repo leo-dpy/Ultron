@@ -81,6 +81,7 @@ def commande(mode: Mode, prompt: str, modele: str = "") -> list[str]:
     cmd = [config.CLAUDE_BIN, "-p", prompt, "--output-format", "stream-json", "--verbose"]
     if modele:
         cmd += ["--model", modele]
+    cmd += ["--disallowedTools", "Agent", "Task"]           # pas de sous-agents : ils multiplient le quota
     if mode.outils:
         cmd += ["--allowedTools", *mode.outils]
     return cmd

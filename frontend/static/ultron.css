@@ -179,3 +179,6 @@ textarea.field{padding:8px 10px;line-height:1.5;resize:none}
   .dock-ask{width:calc(100vw - 28px)}
   .floating{width:calc(100vw - 28px);bottom:130px}
 }
+
+/* Dans une liste qui défile, les blocs gardent leur hauteur (sinon ils se chevauchent) */
+.scroll.col>*{flex-shrink:0}

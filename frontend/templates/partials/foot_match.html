@@ -26,12 +26,14 @@
   </section>
   <section class="card" style="gap:10px;flex:0 0 auto">
     <h2 class="eye">Style et absences</h2>
-    {% if avis and avis.style %}
-    <div class="row between" style="font-size:14px"><span class="sub">{{ m.dom.court }}</span><span style="text-align:right">{{ avis.style.dom }}</span></div>
-    <div class="row between" style="font-size:14px"><span class="sub">{{ m.ext.court }}</span><span style="text-align:right">{{ avis.style.ext }}</span></div>
-    {% else %}<div class="sub">Le style de jeu vient de l'analyse de Vision.</div>{% endif %}
-    <div class="row between" style="border-top:1px solid var(--line);padding-top:10px;font-size:14px;align-items:flex-start"><span class="sub">Absences</span>
-      <span class="warn" style="text-align:right;max-width:75%">{% if avis and avis.absences %}{{ avis.absences }}{% elif jours_avant > 3 %}Match dans {{ jours_avant }} jours, absences pas encore connues{% else %}Données dans l'avis de Vision{% endif %}</span></div>
+    {% if avis %}{% set ab = avis.absences %}
+    {% for cote, e, coul in [('dom', m.dom, 'var(--red-soft)'), ('ext', m.ext, 'var(--blue)')] %}
+    <div class="col" style="gap:4px;font-size:13px;line-height:1.5;{{ 'border-top:1px solid var(--line);padding-top:8px' if not loop.first }}">
+      <b style="color:{{ coul }}">{{ e.court }}</b>
+      {% if avis.style and avis.style[cote] %}<span>{{ avis.style[cote] }}</span>{% endif %}
+      <span><span class="sub">Absences :</span> <span class="warn">{{ (ab[cote] if ab is mapping else ab) or "pas d'info fiable" }}</span></span>
+    </div>{% endfor %}
+    {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
   </section>
   <section class="card" style="flex:1 1 auto;min-height:190px;gap:10px;border-color:var(--amber-bg)" id="vision">
     {% include "partials/foot_vision.html" %}

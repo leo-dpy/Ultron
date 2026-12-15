@@ -152,11 +152,11 @@ PROMPT_AVIS = """Analyse ce match pour Léo (il ne parie pas : il veut comprendr
 Match : {dom} (domicile) – {ext}, {comp}, coup d'envoi {debut} (heure de Paris), id ESPN {mid}.
 Données déjà lues par Ultron (ESPN, {heure}) :
 {donnees}
-Applique la règle des absences de ton CLAUDE.md (recherche web seulement si le match est dans 3 jours ou moins).
+Applique la règle des absences de ton CLAUDE.md (blessés et suspendus des deux équipes, recherche web).
 Réponds UNIQUEMENT par un bloc ```json :
 {{"pct":{{"dom":0,"nul":0,"ext":0}},"confiance":"faible|moyenne|haute","resume":"2 phrases",
  "raisons":[{{"cote":"dom|ext|incertain","texte":"..."}}],
- "style":{{"dom":"...","ext":"..."}},"absences":"...",
+ "style":{{"dom":"1 phrase","ext":"1 phrase"}},"absences":{{"dom":"...","ext":"..."}},
  "analyse":"analyse complète en Markdown, sections ## Le contexte, ## Les forces en présence, ## Le scénario probable, ## Ce qui peut tout changer, ## En résumé",
  "sources":["ESPN 21:30", "..."]}}
 Les pourcentages sont TON estimation (total 100), pas une cote."""

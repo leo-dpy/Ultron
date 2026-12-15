@@ -15,7 +15,7 @@
     {% for r in avis.raisons %}{% set lab = {'dom': 'Pour ' ~ m.dom.court, 'ext': 'Pour ' ~ m.ext.court}.get(r.cote, 'Incertain') %}
     <div style="border-left:2px solid var(--ring);padding-left:12px"><b style="color:{{ {'dom':'var(--green)','ext':'var(--blue)'}.get(r.cote, 'var(--amber)') }}">{{ lab }} ·</b> {{ r.texte }}</div>{% endfor %}
   </div>
-  <details class="ans" style="display:flex;flex-direction:column;gap:12px">
+  <details class="ans">
     <summary class="btn" style="align-self:flex-start;min-height:38px;list-style:none">Analyse complète <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:12px" class="ans">{{ avis.analyse|md }}</div>
   </details>
