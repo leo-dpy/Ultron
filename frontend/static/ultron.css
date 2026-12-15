@@ -182,3 +182,105 @@ textarea.field{padding:8px 10px;line-height:1.5;resize:none}
 
 /* Dans une liste qui défile, les blocs gardent leur hauteur (sinon ils se chevauchent) */
 .scroll.col>*{flex-shrink:0}
+
+[hidden]{display:none!important}
+
+/* ===== Version mobile (maquettes Mobile*, servie aux téléphones) ===== */
+body.m{min-height:100%;height:auto}
+.mapp{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.m .card{padding:16px;gap:12px}
+.m .eye{font-size:11px}
+.m .sub{font-size:13px}
+.logo-m b{font-size:16px;letter-spacing:.3em}
+.entete-m .tag{padding:7px 9px!important;font-size:10px!important}
+.m .theme{margin-top:6px}
+
+/* Barre de navigation fixe : icônes seules */
+.nav-m{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:min(358px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(5,1fr);
+  background:var(--ring);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);isolation:isolate;box-shadow:var(--shadow)}
+.nav-m::before{content:'';position:absolute;inset:1px;clip-path:inherit;background:var(--card);z-index:-1}
+.nav-m a{display:flex;align-items:center;justify-content:center;min-height:50px;color:var(--tx2)}
+.nav-m a+a{border-left:1px solid var(--line)}
+.nav-m a.on{color:#fff;background:var(--red);border-left-color:transparent}
+
+/* Barre « Demander à … » en haut de page */
+.ask-m{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;background:var(--ring);position:relative;isolation:isolate;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.ask-m::before{content:'';position:absolute;inset:1px;clip-path:inherit;background:var(--card);z-index:-1}
+.ask-m .who{font:700 11px var(--fh);letter-spacing:.14em;flex:0 0 auto}
+.ask-m input[name=question]{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:500 16px var(--fb);min-height:40px}
+.ask-m .go,.ask-home .btn-r{border:0;background:var(--red);color:#fff;width:40px;height:40px;flex:0 0 40px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+.ask-home{padding:12px 12px 10px 14px;display:flex;flex-direction:column;gap:10px}
+.ask-home textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--tx);font:500 16px/1.45 var(--fb)}
+.hs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;flex:0 0 auto}
+.hs::-webkit-scrollbar{display:none}
+.ask-home .hs{margin:0 -12px 0 -14px;padding:0 12px 0 14px}
+.tag.sugg{text-transform:none;letter-spacing:0;font:600 12px var(--fb);color:var(--tx);flex:0 0 auto;min-height:30px}
+.chip{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;min-height:36px;padding:0 12px;font:700 12px var(--fb);background:var(--surf);color:var(--silver)}
+.chip.on{background:var(--red);color:#fff}
+.chip.on-w{background:var(--tx);color:var(--bg)}
+
+/* La réponse s'affiche sous la barre, dans le flux de la page */
+.m .floating{position:relative;left:auto;bottom:auto;transform:none;width:auto;max-height:none;z-index:auto}
+.m #flottant:empty{display:none}
+.m .toast{bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100vw - 32px);flex-wrap:wrap}
+.m .modal{padding:20px!important}
+
+/* Planning : un jour à la fois */
+.jours-m{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.jours-m button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border:0;cursor:pointer;background:var(--surf);color:var(--tx);font-family:var(--fb)}
+.jours-m button>span:first-child{font:600 10px var(--fh);letter-spacing:.1em;text-transform:uppercase;color:var(--tx2)}
+.jours-m button>span.auj{color:var(--red-soft)}
+.jours-m button .num{font-size:15px}
+.jours-m button[aria-selected=true]{background:var(--red);color:#fff}
+.jours-m button[aria-selected=true]>span:first-child{color:#fff}
+.m .plan-grille{display:block!important}
+.m .plan-grille>.col{padding:0!important;overflow:visible}
+.m .plan-grille>.col>.row:first-child{display:none}
+.m .plan-grille button{border-left-width:3px!important;padding:9px 10px!important}
+
+/* Tâches : pas de hauteur max */
+.m #taches .scroll{max-height:none!important}
+
+/* Candidatures */
+.m .line{padding:14px 16px}
+.detail-m{display:flex;flex-direction:column;gap:18px}
+.detail-m>.scroll,.detail-m>.col{overflow:visible}
+.m .chat-col{border-left:0!important;padding-left:0!important;border-top:1px solid var(--line);padding-top:16px}
+.m .chat-col #chat{max-height:none}
+.m .g2{grid-template-columns:minmax(0,1fr)!important}
+.m .detail-m h2{font-size:26px!important}
+.m .detail-m .row.wrap .btn{flex:1 1 calc(50% - 4px)}
+.m .detail-m .scroll.grow{max-height:60vh}
+
+/* Football */
+.match-m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;background:var(--surf);color:var(--tx)}
+.m #match-zone>.col{display:contents}
+.m #match-zone .card{flex:0 0 auto!important;min-height:0!important}
+.m #match-zone .scroll{overflow:visible}
+.m #match-zone [style*="grid-template-columns:48px"]{grid-template-columns:40px minmax(0,1fr) 40px!important;gap:10px!important}
+.m #entete .crest,.m #entete .crest img{width:48px!important;height:48px!important;flex-basis:48px!important}
+.m #entete b{font-size:16px!important}
+.m #entete .num[style*="font-size:30px"]{font-size:22px!important}
+.m #vision{min-height:0!important}
+.m #vision .scroll{max-height:50vh;overflow-y:auto}
+
+/* Domotique */
+.m .domo{padding:20px!important;gap:16px!important}
+.m .domo-ico{display:none!important}
+.m .domo-nom{font-size:18px!important}
+.m .domo-coul{gap:8px!important;flex-wrap:wrap}
+.m .domo-lab{display:none}
+.m .domo-coul button{width:44px!important;height:44px!important}
+.m .domo-btn{min-height:52px!important;font-size:15px!important}
+
+/* Bourse */
+.m .g-cadre{flex:0 0 auto!important;height:210px}
+.m #graphe .num[style*="font-size:30px"]{font-size:34px!important}
+.m #graphe [role=tablist]{width:100%;justify-content:space-between}
+.m #graphe [role=tablist] button{flex:1;min-width:0!important;min-height:38px!important}
+.m .actus-grille{grid-template-columns:minmax(0,1fr)!important;overflow:visible}
+.m #actus .eye,.m #pourquoi .eye{flex-wrap:wrap}
+.m #pourquoi .scroll{overflow:visible}
+.m .chat-col textarea{min-height:66px!important}

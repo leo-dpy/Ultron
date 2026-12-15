@@ -1,5 +1,5 @@
 {% import "partials/ui.html" as ui %}
-<h2 class="eye">Homelab · ressources {{ ui.src(pve) }}</h2>
+<h2 class="eye">{{ 'Homelab' if mobile else 'Homelab · ressources' }} {{ ui.src(pve) }}</h2>
 {% if pve.ok %}{% set v = pve.valeur %}
 {{ ui.bar('CPU', (v.coeurs ~ ' cœurs') if v.coeurs else '', v.cpu ~ ' %', v.cpu) }}
 {{ ui.bar('RAM', '', (v.ram[0]|go) ~ ' / ' ~ (v.ram[1]|go), (100 * v.ram[0] / v.ram[1])|round) }}

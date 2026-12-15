@@ -54,3 +54,25 @@
 {% macro bar(label, detail, valeur, pct) -%}
 <div><div class="row between" style="font-size:14px;align-items:baseline"><span>{{ label }} <span class="sub">{{ detail }}</span></span><span class="num">{{ valeur }}</span></div><div class="bar"><i style="width:{{ [pct, 100]|min }}%"></i></div></div>
 {%- endmacro %}
+
+{# --- Mobile (maquettes Mobile*) --- #}
+{% macro nav_m(active) -%}
+<nav aria-label="Navigation principale" class="nav-m">
+  {% for id, label, href, d in NAV %}
+  <a href="{{ href }}" class="{{ 'on' if id == active }}" aria-label="{{ label }}" {% if id == active %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ d }}"/></svg></a>
+  {% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro ask_m(persona, mode, page, ph='') -%}
+{% set p = PER[persona] %}
+<form class="ask-m" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) this.reset()">
+  <span aria-hidden="true" class="d" style="background:{{ p[0] }};box-shadow:0 0 8px {{ p[0] }}"></span>
+  <span aria-hidden="true" class="who" style="color:{{ p[0] }}">{{ persona }}</span>
+  <label for="ask-m" class="sr">{{ ph or p[1] }}</label>
+  <input id="ask-m" name="question" placeholder="{{ ph or p[1] }}" autocomplete="off" required enterkeyhint="send">
+  <input type="hidden" name="mode" value="{{ mode }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="cible" value="flottant">
+  <button class="go" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<div id="flottant"></div>
+{%- endmacro %}

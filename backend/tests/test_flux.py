@@ -285,3 +285,16 @@ def test_menage(tmp_path):
     os.utime(autre / "c.jsonl", (time.time() - 8 * 86400,) * 2)
     assert menage.claude_code(tmp_path) == 1
     assert not (p / "a.jsonl").exists() and (p / "b.jsonl").exists() and (autre / "c.jsonl").exists()
+
+
+def test_version_mobile_et_installable(c):
+    tel = {"user-agent": "Mozilla/5.0 (Linux; Android 14; SM-S931B) Mobile"}
+    for url in ("/", "/candidatures", "/football", "/domotique", "/bourse", "/candidatures?sel=listen%20too"):
+        r = c.get(url, headers=tel)
+        assert r.status_code == 200 and 'class="nav-m"' in r.text, url
+    assert 'class="nav-m"' not in c.get("/").text                     # ordinateur : version web
+    assert 'class="nav-m"' not in c.get("/?vue=web", headers=tel).text  # forcer la version web
+    m = c.get("/manifest.webmanifest").json()
+    assert m["display"] == "standalone" and {"192x192", "512x512"} <= {i["sizes"] for i in m["icons"]}
+    assert c.get("/sw.js").status_code == 200
+    assert 'crossorigin="use-credentials"' in c.get("/").text

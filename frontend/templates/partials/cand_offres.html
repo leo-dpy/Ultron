@@ -1,3 +1,33 @@
+{% if mobile %}
+<h2 class="eye" style="color:var(--red-soft);padding:8px 4px 0">Proposées pour toi
+  <span class="row" style="gap:8px"><span style="text-transform:none;letter-spacing:0;color:var(--tx2);font:600 11px var(--fb)">partent après 10 j</span>
+  <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML">Chercher</button></span></h2>
+{% for o in offres %}
+<article class="card" style="gap:12px;{{ 'border-color:var(--amber)' if o.statut == 'en_cours' }}">
+  <div class="row wrap" style="gap:6px">
+    {% if o.type %}<span class="tag">{{ o.type }}</span>{% endif %}
+    {% if o.correspondance is not none and o.correspondance > 0 %}<span class="tag {{ 'green' if o.correspondance >= 75 else 'amber' }}">{{ o.correspondance }} %{{ ' · forte correspondance' if o.correspondance >= 75 }}</span>{% endif %}
+    {% if o.source == 'lba' %}<span class="tag blue">La bonne alternance</span>{% endif %}
+    {% if o.statut == 'en_cours' %}<span class="tag amber">En cours</span>{% endif %}
+  </div>
+  <div><b style="font-size:17px;line-height:1.3">{{ o.titre }}</b><div class="sub" style="margin-top:6px">{{ o.entreprise }}{{ ' · ' ~ o.lieu if o.lieu }}</div></div>
+  {% if o.colle or o.bloque %}<div style="font-size:13px;line-height:1.6">{% if o.colle %}<b class="ok">✓</b>&nbsp; {{ o.colle }}{% endif %}{% if o.colle and o.bloque %}<br>{% endif %}{% if o.bloque %}<b class="warn">!</b>&nbsp; {{ o.bloque }}{% endif %}</div>{% endif %}
+  {% if o.statut == 'en_cours' %}
+  <a class="btn btn-r" href="/candidatures?sel=o{{ o.id }}">Reprendre</a>
+  {% else %}
+  <div class="row" style="gap:10px">
+    <button class="btn btn-r" style="flex:1" hx-post="/candidatures/offre/{{ o.id }}/candidater" hx-swap="none"
+      {% if o.url %}hx-on::before-request="window.open({{ o.url|tojson|forceescape }}, '_blank', 'noopener')"{% endif %}
+      hx-on::after-request="location.href='/candidatures?sel=o{{ o.id }}'">Candidater</button>
+    {% if o.url %}<a class="btn" href="{{ o.url }}" target="_blank" rel="noopener">Voir</a>{% endif %}
+    <button class="btn" hx-post="/candidatures/offre/{{ o.id }}/ignorer" hx-target="#toast" hx-swap="innerHTML">Ignorer</button>
+  </div>
+  {% endif %}
+</article>
+{% else %}
+<div class="sub" style="padding:0 4px">Aucune offre proposée. Colle le lien d'une offre dans la barre Ultron, ou touche « Chercher ».</div>
+{% endfor %}
+{% else %}
 <h2 class="eye" style="color:var(--red-soft)">Proposées pour toi
   <span class="row" style="gap:12px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ offres|length }} offre{{ 's' if offres|length > 1 }} · sans action, elles partent après 10 j</span>
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML" title="Ultron cherche des offres récentes (jamais sur LinkedIn)">Chercher</button></span></h2>
@@ -17,3 +47,5 @@
   <div class="sub" style="align-self:center;padding:0 12px">Aucune offre proposée. Colle le lien d'une offre dans « Demander à Ultron » en bas, ou clique sur « Chercher ».</div>
   {% endfor %}
 </div>
+
+{% endif %}

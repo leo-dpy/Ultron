@@ -7,7 +7,7 @@
       {% if o.source == 'lba' %}<span class="tag blue" style="font-size:12px;padding:7px 12px">La bonne alternance</span>{% endif %}</span>
   </div>
   {% if o.resume %}<p style="font-size:14px;line-height:1.6;margin:0">{{ o.resume }}</p>{% endif %}
-  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+  <div class="g2" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
     <div class="c10" style="background:var(--surf);padding:14px 16px;font-size:14px;line-height:1.55"><div class="eye" style="margin-bottom:6px">Ce qui colle</div>{{ o.colle or '—' }}</div>
     <div class="c10" style="background:var(--surf);padding:14px 16px;font-size:14px;line-height:1.55"><div class="eye" style="margin-bottom:6px">Ce qui bloque</div>{{ o.bloque or '—' }}</div>
   </div>

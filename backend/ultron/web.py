@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -18,7 +19,19 @@ VERSION = str(int(time.time()))
 
 app = FastAPI(title="Ultron", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=config.FRONTEND / "static"), name="static")
-templates = Jinja2Templates(directory=str(config.FRONTEND / "templates"))
+UA_MOBILE = re.compile(r"Android|iPhone|iPod|Mobile|webOS", re.I)
+
+
+def est_mobile(request: Request) -> bool:
+    """Téléphone = version mobile (maquettes Mobile*). ?vue=web ou ?vue=mobile force l'une ou l'autre (retenu en cookie)."""
+    vue = request.query_params.get("vue") or request.cookies.get("ultron-vue")
+    if vue in ("mobile", "web"):
+        return vue == "mobile"
+    return bool(UA_MOBILE.search(request.headers.get("user-agent", "")))
+
+
+templates = Jinja2Templates(directory=str(config.FRONTEND / "templates"),
+                            context_processors=[lambda request: {"mobile": est_mobile(request)}])
 T = templates.env
 T.filters["md"] = rendu.md
 T.filters["recap"] = actions.recap
@@ -60,7 +73,13 @@ T.filters["go"] = go
 
 
 def page(request: Request, nom: str, **ctx) -> HTMLResponse:
-    return templates.TemplateResponse(request, nom, ctx)
+    if est_mobile(request) and (config.FRONTEND / "templates" / "m" / nom).exists():
+        nom = "m/" + nom
+    resp = templates.TemplateResponse(request, nom, ctx)
+    vue = request.query_params.get("vue")
+    if vue in ("mobile", "web"):
+        resp.set_cookie("ultron-vue", vue, max_age=365 * 86400, samesite="lax")
+    return resp
 
 
 def fragment(request: Request, nom: str, **ctx) -> HTMLResponse:
@@ -97,11 +116,31 @@ def sante() -> JSONResponse:
 
 @app.get("/manifest.webmanifest")
 def manifest() -> JSONResponse:
+    """Manifeste d'app : chargé avec les cookies (crossorigin=use-credentials), sinon Cloudflare Access le bloque."""
+    icones = [{"src": f"/static/app/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+              for n in (192, 512) for p in ("any", "maskable")]
     return JSONResponse({
-        "name": "Ultron", "short_name": "Ultron", "start_url": "/", "display": "standalone",
-        "background_color": "#07080A", "theme_color": "#07080A",
-        "icons": [{"src": "/static/icon-dark.svg", "sizes": "any", "type": "image/svg+xml"}],
+        "id": "/", "name": "Ultron", "short_name": "Ultron", "description": "Ultron, le tableau de bord de Léo",
+        "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "lang": "fr",
+        "background_color": "#07080A", "theme_color": "#07080A", "icons": icones,
     }, media_type="application/manifest+json")
+
+
+SW = """// Ultron : service worker minimal (rend l'app installable ; aucune donnée gardée hors ligne).
+self.addEventListener('install', e => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => new Response(
+    '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><body style="background:#07080A;color:#ECEEF1;font:16px sans-serif;padding:40px 24px">Ultron est injoignable (pas de réseau ?). Réessaie dans un instant.</body>',
+    {headers: {'Content-Type': 'text/html; charset=utf-8'}})));
+});
+"""
+
+
+@app.get("/sw.js")
+def service_worker() -> Response:
+    return Response(SW, media_type="text/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 # --- Demander à Ultron / Vision / Jarvis / Friday ---------------------------

@@ -5,7 +5,7 @@
 <div class="steps" hx-get="/bourse/actus" hx-trigger="load delay:1500ms" hx-target="#actus" hx-swap="innerHTML">
   {% for e in da.etapes %}<div class="step {{ 'live' if loop.last }}"><span class="d" style="{{ 'background:var(--violet);box-shadow:0 0 10px var(--violet)' if loop.last }}"></span>{{ e }}{{ '…' if loop.last }}</div>{% endfor %}</div>
 {% elif da and da.statut == 'erreur' and not actus %}<div class="warn" style="font-size:13px">Indisponible : {{ da.reponse }}</div>{% endif %}
-<div class="scroll" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;padding-right:4px">
+<div class="scroll actus-grille" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;padding-right:4px">
   {% if actus %}
   {% for n in actus.liste %}
   <details class="c10" style="background:var(--surf);padding:10px 14px">

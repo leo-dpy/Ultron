@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}Ultron{% endblock %}</title>
+{% include "partials/head.html" %}
+</head>
+<body class="m" hx-headers='{"X-Ultron": "1"}'>
+{% import "partials/ui.html" as ui %}
+<div class="mapp">
+{% block main %}{% endblock %}
+</div>
+{{ ui.nav_m(active) }}
+<div id="toast"></div>
+<div id="modal"></div>
+</body>
+</html>

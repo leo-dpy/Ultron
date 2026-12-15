@@ -1,0 +1,14 @@
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('ultron-theme')||'dark'}catch(e){}</script>
+<link id="favicon" rel="icon" href="/static/icon-dark.svg">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="/static/app/apple-touch-icon.png">
+<meta name="theme-color" content="#07080A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/ultron.css?v={{ version }}">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/ultron.js?v={{ version }}" defer></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>

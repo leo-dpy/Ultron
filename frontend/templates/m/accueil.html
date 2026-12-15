@@ -1,0 +1,58 @@
+{% extends "m/base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Ultron{% endblock %}
+{% block main %}
+<header class="row between" style="padding:2px 2px 0">
+  <a href="/" class="logo logo-m" aria-label="Ultron, accueil"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset="1" stop-color="#7D8693"/></linearGradient></defs><path d="M8 8h16v26c0 6 16 6 16 0V8h16v32L32 58 8 40z" class="logo-u" fill="url(#mk)"/><rect x="26" y="17" width="12" height="4.5" rx="2.2" fill="#FF3B47"/></svg><b>ULTRON</b></a>
+  <span id="entete" class="row entete-m" style="gap:6px" hx-get="/accueil/entete" hx-trigger="load, every 300s" hx-swap="innerHTML"><span class="tag">…</span></span>
+</header>
+<div class="row between" style="align-items:flex-end;padding:0 2px">
+  <h1 style="font:700 24px/1.15 var(--fh)">{{ bonjour }} Léo.</h1>
+  <span data-clock style="text-align:right"><span style="display:block;font:700 26px/1 var(--fh);font-variant-numeric:tabular-nums"><span class="hm">{{ '%02d:%02d'|format(maintenant.hour, maintenant.minute) }}</span><span class="s sr"></span></span>
+    <span class="sub" style="font-size:12px">{{ JOURS_L[maintenant.weekday()]|capitalize }} {{ maintenant.day }} {{ MOIS[maintenant.month - 1] }}</span></span>
+</div>
+
+<form class="ring c10 ask-home" style="--rf:var(--card)" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful){this.querySelector('textarea').value=''}">
+  <div class="row" style="gap:8px;align-items:flex-start">
+    <label for="ask" class="sr">Demander à Ultron</label>
+    <textarea id="ask" name="question" rows="2" data-enter-submit required enterkeyhint="send" placeholder="Demander à Ultron : une relance, un match, ton ETF…"></textarea>
+    <input type="hidden" name="mode" value="auto"><input type="hidden" name="page" value="accueil"><input type="hidden" name="cible" value="flottant">
+    <button class="btn btn-r" aria-label="Envoyer" style="padding:0 11px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="hs">
+    {% for e in ['Quelles relances je dois faire ?', 'Analyse le prochain match de Lille', 'Pourquoi mon ETF a bougé ?', "Qu'est-ce que j'ai demain ?"] %}
+    <button type="button" class="tag sugg" hx-post="/demander" hx-vals='{"question": {{ e|tojson|forceescape }}, "mode": "auto", "page": "accueil", "cible": "flottant"}' hx-target="#flottant">{{ e }}</button>
+    {% endfor %}
+  </div>
+</form>
+<div id="flottant"></div>
+
+<div id="centre" class="col" style="gap:14px">
+  {% include "partials/planning.html" %}
+</div>
+
+<section class="card" id="relances" hx-get="/accueil/relances" hx-trigger="ultron-maj from:body" hx-swap="innerHTML">
+  {% include "partials/relances.html" %}
+</section>
+
+<section class="card" style="gap:6px" id="taches">
+  {% include "partials/taches.html" %}
+</section>
+
+<section class="card" id="foot-card" hx-get="/accueil/foot" hx-trigger="load" hx-swap="innerHTML">
+  <h2 class="eye">Football</h2><div class="steps"><div class="step live"><span class="d"></span>ESPN : matchs…</div></div>
+</section>
+
+<a href="/bourse" class="card" style="gap:6px;color:var(--tx)" hx-get="/accueil/etf" hx-trigger="load" hx-swap="innerHTML">
+  <h2 class="eye">ETF PEA Monde</h2><div class="steps"><div class="step live"><span class="d"></span>Yahoo Finance…</div></div>
+</a>
+
+<section class="card" id="homelab" hx-get="/accueil/homelab" hx-trigger="load, every 30s" hx-swap="innerHTML">
+  <h2 class="eye">Homelab</h2>
+</section>
+
+<nav class="theme ring c8" aria-label="Thème" style="--rf:var(--card);align-self:center">
+  <button type="button" class="c5" data-set-theme="dark" aria-pressed="true"><span class="d" style="background:#07080A;box-shadow:inset 0 0 0 1.5px #fff"></span>Sombre</button>
+  <button type="button" class="c5" data-set-theme="light" aria-pressed="false"><span class="d" style="background:#fff;box-shadow:inset 0 0 0 1px #888"></span>Clair</button>
+</nav>
+{% endblock %}

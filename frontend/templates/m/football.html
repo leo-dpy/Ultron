@@ -1,0 +1,62 @@
+{% extends "m/base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Ultron · Football{% endblock %}
+{% block main %}
+{% set q = '&tous=1' if tous else '' %}
+<header class="row between" style="gap:10px;padding:0 2px">
+  <div><h1 class="row" style="font:700 26px var(--fh);gap:10px">Football <span class="tag amber">Vision</span></h1>
+    <div class="sub" style="margin-top:4px;font-size:12px">ESPN{{ ' · ' ~ src.heure if src and src.heure }}</div></div>
+  <a class="btn btn-s {{ 'btn-r' if not tous }}" href="/football?comp={{ comp }}{{ '&jour=' ~ jour if jour }}{{ '&tous=1' if not tous }}">Mes équipes</a>
+</header>
+{{ ui.ask_m('VISION', 'foot', 'foot') }}
+<form class="field-wrap row" style="gap:8px" hx-post="/football/autre" hx-target="#toast" hx-swap="innerHTML">
+  <label for="om" class="sr">Analyser un autre match</label>
+  <input id="om" name="texte" class="field" placeholder="+  Un autre match, puis Entrée" autocomplete="off" required enterkeyhint="search">
+</form>
+<nav class="hs" aria-label="Jours">
+  <a class="chip c6 {{ 'on-w' if not jour }}" href="/football?comp={{ comp }}{{ q }}">7 jours</a>
+  {% for v, l in jours %}<a class="chip c6 {{ 'on-w' if jour == v }}" href="/football?comp={{ comp }}&jour={{ v }}{{ q }}">{{ l }}</a>{% endfor %}
+</nav>
+<nav class="hs" aria-label="Compétitions">
+  {% for c, l in comps %}<a class="chip c6 {{ 'on' if c == comp }}" href="/football?comp={{ c }}{{ '&jour=' ~ jour if jour }}{{ q }}">{{ l }}</a>{% endfor %}
+</nav>
+
+<section class="card" style="gap:8px;padding:12px">
+  {% for x in liste %}
+  {% set on = m is defined and m and x.id == m.id %}
+  <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}#match" class="c8 match-m {{ 'ring' if on }}" style="{{ '--rc:var(--red-ring);--rf:var(--red-fill)' if on }}">
+    <span class="col" style="gap:6px">
+      <span class="row" style="font-weight:700;font-size:14px;gap:9px">{{ ui.crest(x.dom) }}{{ x.dom.court }}</span>
+      <span class="row" style="font-weight:700;font-size:14px;gap:9px">{{ ui.crest(x.ext) }}{{ x.ext.court }}</span>
+    </span>
+    <span class="col" style="text-align:right;gap:6px;align-items:flex-end">
+      <span class="num sub" style="font-size:12px">{% if x.etat == 'in' %}<span class="bad">● {{ x.statut }}</span>{% else %}{{ JOURS_C[x.debut[:10]|todate|attr('weekday')()] }} {{ x.debut[11:16] }}{% endif %}</span>
+      {% if x.etat != 'pre' %}<span class="num">{{ x.dom.score }} – {{ x.ext.score }}</span>
+      {% elif x.id in avis_pcts %}{% set p = avis_pcts[x.id] %}<span class="num" style="font-size:12px">{{ p.dom }} · {{ p.nul }} · {{ p.ext }} %</span>
+      {% else %}<span style="font:700 12px var(--fb);color:var(--red-soft)">Analyser →</span>{% endif %}
+    </span>
+  </a>
+  {% else %}
+  <span class="sub" style="padding:6px;line-height:1.5">{% if src.ok or not src.erreur %}Aucun match {{ 'de tes équipes ' if not tous }}{{ 'ce jour-là' if jour else 'sur 7 jours' }}.{% else %}Matchs indisponibles (ESPN ne répond pas).{% endif %}</span>
+  {% endfor %}
+</section>
+
+{% if m is defined and m %}
+<div id="match" class="col" style="gap:12px">
+  <div id="match-zone" class="col" style="gap:12px">{% include "partials/foot_match.html" %}</div>
+</div>
+{% endif %}
+
+{% if tableau %}
+<section class="card" style="gap:4px">
+  <h2 class="eye" style="margin-bottom:6px">{{ 'Phase de ligue' if comp.startswith('uefa') else 'Classement' }} <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)">{{ 'complète' if comp.startswith('uefa') else 'places européennes' }}</span></h2>
+  {% if tableau.ok %}{% for r in tableau.valeur %}
+  <div class="row c5" style="gap:10px;font-size:13px;padding:6px 8px;{{ 'background:var(--surf);color:var(--tx)' if r.suivi else 'color:var(--tx2)' }}">
+    <span class="num" style="width:20px;color:var(--tx2)">{{ r.rang }}</span><span style="flex:1;font-weight:600">{{ r.court }}</span>
+    {% if r.zone %}{% set z = {'LDC':'blue','Europa':'amber','Conf.':'green','8es':'blue','Barrages':'amber','Relég.':'red'}[r.zone] %}<span class="tag {{ z }}" style="font-size:9px;padding:3px 6px">{{ r.zone }}</span>{% endif %}
+    <span class="num" style="width:30px;text-align:right">{{ r.pts }}</span></div>
+  {% endfor %}<div style="margin-top:6px">{{ ui.src(tableau) }}</div>
+  {% else %}{{ ui.indispo(tableau) }}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

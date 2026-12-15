@@ -2,17 +2,9 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{% block title %}Ultron{% endblock %}</title>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('ultron-theme')||'dark'}catch(e){}</script>
-<link id="favicon" rel="icon" href="/static/icon-dark.svg">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#07080A">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/ultron.css?v={{ version }}">
-<script src="/static/htmx.min.js" defer></script>
-<script src="/static/ultron.js?v={{ version }}" defer></script>
+{% include "partials/head.html" %}
 </head>
 <body hx-headers='{"X-Ultron": "1"}'>
 {% import "partials/ui.html" as ui %}

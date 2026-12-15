@@ -1,0 +1,14 @@
+{% extends "m/base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Ultron · Domotique{% endblock %}
+{% block main %}
+<header style="padding:0 4px"><h1 class="row" style="font:700 28px var(--fh);gap:10px">Domotique <span class="tag blue">Jarvis</span></h1>
+  <div class="sub" style="margin-top:6px">Tapo (lumières) · SwitchBot (infrarouge)</div></header>
+{{ ui.ask_m('JARVIS', 'domotique', 'domotique') }}
+{% if not configure %}<div class="sub warn">SwitchBot non configuré : les boutons répondront « indisponible ».</div>{% endif %}
+{% if not tapo_ok %}<div class="sub warn">Tapo non configuré : ajoute l'email et le mot de passe Tapo dans le .env.</div>{% endif %}
+{% if diag %}<div class="sub warn">{{ diag }}</div>{% endif %}
+{% for cle in ['led', 'ampoule'] %}{% set a = appareils[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+<div style="height:4px"></div>
+{% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = signaux[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+{% endblock %}

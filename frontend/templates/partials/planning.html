@@ -1,9 +1,15 @@
 <section class="card" style="flex:1 1 auto;gap:12px;overflow:hidden" hx-get="/accueil/planning" hx-trigger="ultron-maj from:body" hx-target="#centre" hx-swap="innerHTML">
   {% set lun = jours[0].date %}{% set ven = jours[4].date %}
-  <h2 class="eye">Planning de la semaine <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ lun.day }}–{{ ven.day }} {{ MOIS[ven.month - 1] }} · <span style="color:var(--blue)">▍</span>école <span style="color:var(--red-soft)">▍</span>perso</span></h2>
-  <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+  <h2 class="eye">{{ 'Semaine' if mobile else 'Planning de la semaine' }} <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{% if not mobile %}{{ lun.day }}–{{ ven.day }} {{ MOIS[ven.month - 1] }} · {% endif %}<span style="color:var(--blue)">▍</span>école <span style="color:var(--red-soft)">▍</span>perso</span></h2>
+  {% set ns = namespace(sel=0) %}{% for j in jours %}{% if j.aujourdhui %}{% set ns.sel = loop.index0 %}{% endif %}{% endfor %}
+  {% if mobile %}<div role="tablist" aria-label="Jour" class="jours-m">
+    {% for j in jours %}<button type="button" role="tab" class="c5" aria-selected="{{ 'true' if loop.index0 == ns.sel else 'false' }}" data-jour="{{ loop.index0 }}"
+      onclick="const s=this.closest('section');s.querySelectorAll('[data-jour]').forEach(b=>b.setAttribute('aria-selected',String(b===this)));s.querySelectorAll('[data-col]').forEach(c=>c.hidden=c.dataset.col!==this.dataset.jour)">
+      <span class="{{ 'auj' if j.aujourdhui }}">{{ JOURS_C[j.date.weekday()][:3] }}</span><span class="num">{{ j.date.day }}</span></button>{% endfor %}
+  </div>{% endif %}
+  <div class="plan-grille" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
     {% for j in jours %}
-    <div class="col scroll" style="gap:6px;padding:8px 6px">
+    <div class="col scroll" data-col="{{ loop.index0 }}" {% if mobile and loop.index0 != ns.sel %}hidden{% endif %} style="gap:6px;padding:8px 6px">
       <div class="row" style="align-items:baseline;gap:6px;padding:0 2px 4px"><span style="font:600 11px var(--fh);letter-spacing:.1em;text-transform:uppercase;color:{{ 'var(--red-soft)' if j.aujourdhui else 'var(--tx2)' }}">{{ JOURS_C[j.date.weekday()] }}</span><span class="num" style="font-size:15px">{{ j.date.day }}</span></div>
       {% for c in j.creneaux %}
       <button class="c7" hx-get="/accueil/creneau?cle={{ c.cles[0]|urlencode }}" hx-target="#centre" hx-swap="innerHTML"
@@ -23,6 +29,6 @@
 <a href="/candidatures" class="card" style="flex-direction:row;align-items:center;gap:16px;color:var(--tx);padding:16px 20px;flex:0 0 auto">
   <span class="c6" style="width:42px;height:42px;flex:0 0 42px;background:var(--red-bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--red-tx)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M12 11v5M9.5 13.5h5"/></svg></span>
   <span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">{% if n_offres %}{{ n_offres }} offre{{ 's' if n_offres > 1 }} pour toi{% else %}Aucune nouvelle offre{% endif %}</span>
-    <span class="sub" style="display:block;margin-top:3px">Colle le lien d'une offre dans « Demander à Ultron » pour l'ajouter</span></span>
+    <span class="sub" style="display:block;margin-top:3px">{{ 'Alternance et stage · Lille' if mobile else "Colle le lien d'une offre dans « Demander à Ultron » pour l'ajouter" }}</span></span>
   <span class="btn">Voir</span>
 </a>

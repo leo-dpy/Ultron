@@ -5,7 +5,7 @@
   <div class="line {{ 'ring' if r.retard }} c8" {% if r.retard %}style="--rc:var(--red-ring);--rf:var(--red-fill)"{% endif %}>
     <div style="min-width:0"><div style="font-weight:700;font-size:15px">{{ r.entreprise }}</div>
       <div class="sub" style="margin-top:3px">{{ r.poste ~ ' · ' if r.poste }}relance {{ r.numero }}{{ ' · prévue le ' ~ r.date[8:10] ~ '/' ~ r.date[5:7] if r.retard }}</div></div>
-    {% if r.retard %}<button class="btn btn-r" hx-post="/demander" hx-vals='{"question": "Rédige ma relance {{ r.numero }} pour {{ r.entreprise }}", "mode": "candidatures", "page": "accueil", "cible": "centre"}' hx-target="#centre">Rédiger</button>
+    {% if r.retard %}<button class="btn btn-r" hx-post="/demander" hx-vals='{"question": "Rédige ma relance {{ r.numero }} pour {{ r.entreprise }}", "mode": "candidatures", "page": "accueil", "cible": "{{ 'flottant' if mobile else 'centre' }}"}' hx-target="#{{ 'flottant' if mobile else 'centre' }}"{% if mobile %} hx-on::after-request="document.getElementById('flottant').scrollIntoView({behavior:'smooth'})"{% endif %}>Rédiger</button>
     {% else %}<span class="tag">{{ r.date[8:10] }}/{{ r.date[5:7] }} · {{ "aujourd'hui" if r.dans == 0 else 'dans ' ~ r.dans ~ ' j' }}</span>{% endif %}
   </div>
 {% else %}

@@ -19,7 +19,7 @@
   {% if foot.ok or foot.source %}<div class="sub">Pas de match d'équipe suivie dans les 7 jours.</div>{% endif %}
   {% endfor %}
 </div>
-{% if tableau %}
+{% if tableau and not mobile %}
 <div class="scroll" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:1px;border-top:1px solid var(--line);padding-top:12px">
   <div class="row between" style="font:600 11px var(--fh);letter-spacing:.12em;text-transform:uppercase;color:var(--tx2);margin-bottom:6px"><span>{{ 'Phase de ligue' if comp.startswith('uefa') else 'Places européennes' }}</span><span>Pts</span></div>
   {% if tableau.ok %}
