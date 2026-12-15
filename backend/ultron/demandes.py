@@ -65,7 +65,7 @@ def creer(mode: str, page: str, question: str, prompt: str,
           apres: Callable[[int, claude.Resultat], Awaitable[None]] | None = None) -> int:
     did = db.run("INSERT INTO demandes (mode, page, question, etapes) VALUES (?,?,?,?)",
                  mode, page, question, json.dumps(["Lecture de ta demande"], ensure_ascii=False))
-    coro = _executer(did, mode, prompt, apres, claude.modele_pour(page))
+    coro = _executer(did, mode, prompt, apres, claude.modele_pour(page, mode))
     try:
         t = asyncio.get_running_loop().create_task(coro)
         _TACHES.add(t)
@@ -121,7 +121,7 @@ def lire(did: int) -> dict | None:
         return None
     d["etapes"] = json.loads(d["etapes"] or "[]")
     d["persona"] = PERSONAS.get(d["mode"], "ULTRON")
-    d["modele"] = claude.modele_pour(d["page"] or "")
+    d["modele"] = claude.modele_pour(d["page"] or "", d["mode"] or "")
     texte, actions, brouillons = decouper(d["reponse"] or "") if d["statut"] == "fini" else ("", [], [])
     d["texte"], d["actions"], d["brouillons"] = texte, actions, brouillons
     d["faites"] = json.loads(db.reglage(f"actions:{did}", "[]"))

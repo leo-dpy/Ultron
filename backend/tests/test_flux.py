@@ -242,8 +242,9 @@ def test_offres_lba(c, monkeypatch):
 def test_modeles_et_cache_sans_attente():
     from ultron import claude
     from ultron.collectors import obtenir
-    assert claude.modele_pour("recherche") == "haiku" and claude.modele_pour("bourse:actus") == "haiku"
-    assert claude.modele_pour("avis:1") == "sonnet" and claude.modele_pour("excel_ecrire:3") == "sonnet"
+    assert claude.modele_pour("accueil", "domotique") == "haiku" and claude.modele_pour("excel", "candidatures") == "haiku"
+    assert claude.modele_pour("bourse:actus", "bourse") == "sonnet" and claude.modele_pour("avis:1", "foot") == "sonnet"
+    assert claude.modele_pour("recherche", "candidatures") == "sonnet" and claude.modele_pour("accueil", "accueil") == "sonnet"
     assert "--model" in claude.commande(claude.MODES["accueil"], "x", "haiku")
     db.cache_put("t:swr", [1], -1)                      # déjà périmé
     appels = []

@@ -69,12 +69,10 @@ def libelle_outil(nom: str, entree: dict) -> str:
     return "Outil : " + nom.split("__")[-1]
 
 
-LEGERES = ("excel", "offre", "recherche", "bourse:")     # extraire, trier, résumer : Haiku suffit
-
-
-def modele_pour(page: str) -> str:
-    """Haiku pour les tâches simples (peu de quota), Sonnet pour analyser et rédiger. Jamais Opus."""
-    if page.startswith(LEGERES) and not page.startswith("excel_ecrire"):
+def modele_pour(page: str, mode: str = "") -> str:
+    """Haiku : Jarvis (domotique) et la relecture de l'Excel (simple extraction).
+    Sonnet : Vision, Friday, les questions d'accueil et tout le reste des candidatures. Jamais Opus."""
+    if mode == "domotique" or page == "excel":
         return config.env("ULTRON_MODELE_LEGER", "haiku")
     return config.env("ULTRON_MODELE", "sonnet")
 
