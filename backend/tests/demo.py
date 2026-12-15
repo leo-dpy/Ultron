@@ -75,7 +75,7 @@ def seed() -> None:
                                                ("14:00", "17:30", "Forensic · TP", "B112")]):
         j = lundi + timedelta(days=k)
         cours.append({"cle": f"c{k}@{j:%Y%m%d}", "titre": titre, "debut": f"{j}T{h0}", "fin": f"{j}T{h1}", "detail": f"Salle {salle}", "source": "ecole"})
-    put(f"ical:{lundi}", cours)
+    put(f"ical:ecole:{lundi}:lien", cours)
     db.run("INSERT INTO notes_cours (cle, note) VALUES (?,?)", cours[1]["cle"], "Apporter la VM pfSense")
     db.run("INSERT INTO evenements (titre, debut, note) VALUES (?,?,?)", "Appel Capgemini", f"{auj}T19:30", "Relire l'offre GRC avant")
     db.run("INSERT INTO evenements (titre, debut) VALUES (?,?)", "Lille – OM", f"{j1}T21:00")
