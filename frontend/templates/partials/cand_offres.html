@@ -11,10 +11,10 @@
       {% if o.statut == 'en_cours' %}<span class="tag amber">En cours</span>{% endif %}
     </div>
     <button hx-get="/candidatures/offre/{{ o.id }}/apercu" hx-target="#detail" hx-swap="innerHTML" title="Lire l'offre en entier"
-      style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:0;flex:1 1 auto;overflow:hidden">
-      <h3 style="font:700 15px/1.3 var(--fb);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ o.titre }}</h3>
+      style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px">
+      <h3 style="font:700 15px/1.3 var(--fb);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">{{ o.titre }}</h3>
       <span class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.entreprise }}{{ ' · ' ~ o.lieu if o.lieu }} · {{ o.cree_le[8:10] }}/{{ o.cree_le[5:7] }}</span>
-      <span style="font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{% if o.colle %}<b class="ok">✓</b>&nbsp; {{ o.colle }} {% endif %}{% if o.bloque %}<b class="warn">!</b>&nbsp; {{ o.bloque }}{% endif %}</span>
+      <span style="font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{% if o.colle %}<b class="ok">✓</b>&nbsp; {{ o.colle }} {% endif %}{% if o.bloque %}<b class="warn">!</b>&nbsp; {{ o.bloque }}{% endif %}</span>
       <span style="font:700 12px var(--fb);color:var(--red-soft)">Lire en entier →</span>
     </button>
     <div class="row" style="gap:8px;margin-top:auto">
