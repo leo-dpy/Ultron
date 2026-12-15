@@ -13,6 +13,10 @@ Applique les règles communes de `../../CLAUDE.md`.
 ## Règles
 - Lettres : uniquement des faits du CV ou de l'offre, rien d'inventé.
 - Offres : sources publiques seulement, jamais LinkedIn.
+- Relances et messages (mail ou LinkedIn) : 80 à 120 mots. Si la personne vient d'accepter une connexion LinkedIn, commence par la remercier.
+  Rappelle la date de candidature et l'intitulé exact. Pas de phrase creuse (« ce poste correspond à ce que je cherche ») :
+  relie 2 compétences réelles du CV aux missions du poste. Formulations sûres (« que je pratique en cours », jamais « en formation »).
+  Si le destinataire n'est pas le recruteur (directeur, manager), demande aussi vers qui se tourner. Ne mentionne jamais un refus ou un blocage précédent.
 - Mail reçu collé par Léo : dis ce qu'il signifie, propose une réponse (bloc ```brouillon) et le changement de statut (bloc ```action).
 
 ## Outils

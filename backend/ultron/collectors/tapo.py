@@ -44,6 +44,23 @@ def _executer(coro_fn, delai: float):
 
 
 def etats() -> dict[str, dict | None]:
+    """État des lampes depuis le cache (rendu tout de suite, relu en fond toutes les 30 s)."""
+    from . import obtenir
+    d = obtenir("tapo:etats", 30, "Tapo", lire_etats)
+    return d.valeur if d.ok and d.valeur else {c: None for c in LAMPES}
+
+
+def _noter(cle: str, allume: bool, couleur: str) -> None:
+    """Après un ordre : met le cache à jour sans relire les lampes (pas d'attente)."""
+    from .. import db
+    c = db.cache_stale("tapo:etats")
+    val = dict(c[0]) if c and c[0] else {k: None for k in LAMPES}
+    ancien = val.get(cle) or {}
+    val[cle] = {"allume": allume, "couleur": couleur or ancien.get("couleur", "")}
+    db.cache_put("tapo:etats", val, 30)
+
+
+def lire_etats() -> dict[str, dict | None]:
     """État réel des deux lampes, lu en parallèle (None si une lampe ne répond pas)."""
     async def une(cle):
         try:
@@ -76,3 +93,4 @@ def commander(cle: str, action: str, couleur: str = "") -> None:
         else:
             await l.off()
     _executer(faire, 10)
+    _noter(cle, action != "off", couleur if action == "couleur" else "")

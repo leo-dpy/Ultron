@@ -4,7 +4,7 @@
 <div class="scroll" style="flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:4px">
   {% for o in offres %}
   <button class="c10 {{ 'ring' if o.statut == 'en_cours' }}" hx-get="/candidatures/offre/{{ o.id }}{{ '/apercu' if o.statut != 'en_cours' }}" hx-target="#detail" hx-swap="innerHTML"
-    style="all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 300px;align-self:flex-start;scroll-snap-align:start;background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;{{ '--rc:var(--amber);--rf:var(--surf)' if o.statut == 'en_cours' }}" title="Voir l'offre">
+    style="border:0;font:inherit;color:var(--tx);text-align:left;box-sizing:border-box;cursor:pointer;flex:0 0 300px;height:132px;scroll-snap-align:start;background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden;{{ '--rc:var(--amber);--rf:var(--surf)' if o.statut == 'en_cours' }}" title="Voir l'offre">
     <span class="row wrap" style="gap:6px">
       {% if o.type %}<span class="tag" style="background:var(--card)">{{ o.type }}</span>{% endif %}
       {% if o.correspondance is not none and o.correspondance > 0 %}<span class="tag {{ 'green' if o.correspondance >= 75 else 'amber' }}">{{ o.correspondance }} %</span>{% endif %}
