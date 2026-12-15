@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Redéploie automatiquement quand un nouveau commit arrive sur GitHub.
+# Lancé toutes les 15 s par deploy.timer (voir deploy.service). Même principe que DailyHub.
+set -uo pipefail
+source /etc/deploy/site.env          # REPO_DIR, BRANCH, BUILD_CMD, POST_CMD
+STATE=/var/lib/deploy
+cd "$REPO_DIR"
+git fetch --quiet origin "$BRANCH" || exit 0
+REMOTE=$(git rev-parse "origin/$BRANCH")
+[ "$(cat $STATE/deployed 2>/dev/null)" = "$REMOTE" ] && exit 0   # déjà déployé
+[ "$(cat $STATE/failed 2>/dev/null)" = "$REMOTE" ] && exit 0     # déjà échoué : on attend un nouveau commit
+echo "Déploiement -> ${REMOTE:0:7}"
+git reset --hard "origin/$BRANCH"
+if { [ -z "${BUILD_CMD:-}" ] || bash -c "$BUILD_CMD"; } && { [ -z "${POST_CMD:-}" ] || bash -c "$POST_CMD"; }; then
+  echo "$REMOTE" > $STATE/deployed
+  rm -f $STATE/failed
+  echo "OK ${REMOTE:0:7}"
+else
+  echo "$REMOTE" > $STATE/failed
+  echo "ÉCHEC ${REMOTE:0:7} (nouvelle tentative au prochain commit)"
+  exit 1
+fi

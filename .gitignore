@@ -1,0 +1,22 @@
+# Données locales (la base SQLite, le CV, l'URI de l'Excel, le cache...)
+data/*
+!data/.gitkeep
+
+# Secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+secrets*
+*secret*
+*credentials*
+*token*
+!deploy/site.env.example
+
+# Divers
+__pycache__/
+*.pyc
+node_modules/

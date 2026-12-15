@@ -1,0 +1,22 @@
+# Équipes suivies par Vision (modifiable).
+# Données brutes pour TOUS les matchs ; analyse de Vision seulement pour ces équipes.
+# Ajouter une équipe d'un nouveau championnat ajoute ce championnat à la page Football
+# (l'accueil reste sur L1 / PL / Liga / Bundesliga + coupes d'Europe en semaine de coupe).
+championnats:
+  fra.1:
+    nom: Ligue 1
+    equipes: [Lille, Marseille, Paris Saint-Germain, Lens, Monaco, Lyon]
+  esp.1:
+    nom: Liga
+    equipes: [Atlético Madrid, Barcelona, Real Madrid]
+  ger.1:
+    nom: Bundesliga
+    equipes: [Bayern Munich]
+  eng.1:
+    nom: Premier League
+    equipes: [Liverpool, Manchester City, Chelsea, Arsenal]
+coupes_europe:
+  - uefa.champions
+  - uefa.europa
+  - uefa.europa.conf
+# Coupes d'Europe : tous les matchs impliquant une équipe suivie.

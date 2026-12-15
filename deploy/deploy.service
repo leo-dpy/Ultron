@@ -1,0 +1,10 @@
+[Unit]
+Description=Déploiement automatique depuis GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=runner
+StateDirectory=deploy
+ExecStart=/usr/local/bin/deploy-site
