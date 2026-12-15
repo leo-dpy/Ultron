@@ -67,8 +67,22 @@ def liste() -> Donnee:
             for cle, mots in INDICES.items():
                 if cle not in trouves and any(m in nom for m in mots):
                     trouves[cle] = {"id": d["deviceId"], "type": d.get("deviceType") or d.get("remoteType", "")}
+        trouves["_noms"] = [d.get("deviceName", "") for d in b.get("deviceList", []) + b.get("infraredRemoteList", [])]
         return trouves
     return obtenir("switchbot:liste", 3600, "SwitchBot", charger)
+
+
+def diagnostic() -> str:
+    """Une ligne lisible : erreur SwitchBot, ou appareils reconnus / non reconnus (noms seulement)."""
+    if not configure():
+        return ""
+    l = liste()
+    if not l.ok:
+        return f"SwitchBot ne répond pas : {l.erreur}"
+    manquants = [APPAREILS[k][0] for k in APPAREILS if k not in l.valeur]
+    if not manquants:
+        return ""
+    return f"Pas trouvé : {', '.join(manquants)} · appareils SwitchBot : {', '.join(l.valeur.get('_noms', [])) or 'aucun'}"
 
 
 def etat_lumiere(cle: str) -> dict | None:
