@@ -117,21 +117,20 @@ def page(request: Request, jour: str = "", comp: str = "", match: str = "", ligu
     if ligue and not comp:
         comp = ligue
     if comp not in comps:
-        prochains = espn.prochains_suivis(comps, 7)          # la compétition où une équipe suivie joue le plus tôt
-        comp = prochains[0]["ligue"] if prochains else comps[0]
+        comp = "tout"                                        # par défaut : toutes les compétitions
     j = date.fromisoformat(jour) if jour else auj
-    ms, src = espn.matchs_periode([comp], j, 1 if jour else 7)
+    ms, src = espn.matchs_periode(comps if comp == "tout" else [comp], j, 1 if jour else 7)
     liste = ms if tous else [x for x in ms if x["suivi"]]
     sel = None
     if match:
-        sel = next((x for x in ms if x["id"] == match), None) or trouver(ligue or comp, match)
+        sel = next((x for x in ms if x["id"] == match), None) or (trouver(ligue or comp, match) if (ligue or comp) != "tout" else None)
     if not sel and liste:
         sel = next((x for x in liste if x["etat"] != "post"), liste[0])
     avis_ids = {r["match_id"] for r in db.rows("SELECT match_id FROM avis")}
     tableau = None
-    if espn.phase_de_ligue(comp):
+    if comp != "tout" and espn.phase_de_ligue(comp):
         tableau = espn.classement(comp) if comp.startswith("uefa") else espn.places_europeennes(comp)
-    ctx = {"jours": _jours(auj), "jour": jour, "comps": [(c, espn.LIGUES.get(c, c)) for c in comps], "comp": comp,
+    ctx = {"jours": _jours(auj), "jour": jour, "comps": [("tout", "Tout")] + [(c, espn.LIGUES.get(c, c)) for c in comps], "comp": comp,
            "liste": liste, "src": src, "tous": tous, "avis_ids": avis_ids, "tableau": tableau,
            "avis_pcts": {r["match_id"]: json.loads(r["contenu"]).get("pct") for r in db.rows("SELECT * FROM avis")}}
     if sel:

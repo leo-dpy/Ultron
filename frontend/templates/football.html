@@ -13,7 +13,8 @@
 <main class="main" style="grid-template-rows:auto minmax(0,1fr);grid-template-columns:360px minmax(0,1fr) minmax(0,1fr);gap:16px 20px">
   <nav class="row scroll" style="grid-column:1 / -1;gap:6px;flex-wrap:nowrap;overflow-x:auto" aria-label="Jours et compétitions">
     {% set q = '&tous=1' if tous else '' %}
-    {% for v, l in jours %}<a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if jour == v else 'false' }}" href="/football?comp={{ comp }}{{ '' if jour == v else '&jour=' ~ v }}{{ q }}" title="{{ 'Revenir aux 7 jours' if jour == v else '' }}">{{ l }}</a>{% endfor %}
+    <a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if not jour else 'false' }}" href="/football?comp={{ comp }}{{ q }}">7 jours</a>
+    {% for v, l in jours %}<a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if jour == v else 'false' }}" href="/football?comp={{ comp }}&jour={{ v }}{{ q }}">{{ l }}</a>{% endfor %}
     <span style="width:1px;height:24px;background:var(--ring);margin:0 6px;flex:0 0 1px"></span>
     {% for c, l in comps %}<a class="c6" style="display:inline-flex;align-items:center;min-height:36px;padding:0 13px;font:700 12px var(--fb);white-space:nowrap;{{ 'background:var(--red);color:#fff' if c == comp else 'background:var(--surf);color:var(--silver)' }}" href="/football?comp={{ c }}{{ '&jour=' ~ jour if jour }}{{ q }}">{{ l }}</a>{% endfor %}
   </nav>
