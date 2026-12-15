@@ -1,0 +1,21 @@
+[Unit]
+Description=Ultron (FastAPI + HTMX)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=leo
+WorkingDirectory=/opt/ultron/backend
+# Réglages non secrets ; les secrets éventuels iront dans /opt/ultron/.env (jamais dans Git)
+Environment=ULTRON_DATA=/var/lib/ultron
+Environment=ULTRON_PORT=8080
+Environment=HOME=/home/leo
+Environment=PATH=/home/leo/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-/opt/ultron/.env
+StateDirectory=ultron
+ExecStart=/opt/ultron/.venv/bin/uvicorn ultron.web:app --host 0.0.0.0 --port 8080 --proxy-headers
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

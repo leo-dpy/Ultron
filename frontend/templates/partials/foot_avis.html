@@ -1,0 +1,31 @@
+{% set url = '/football/avis/' ~ m.ligue ~ '/' ~ m.id ~ '?jour=' ~ m.debut[:10] %}
+{% if dem %}
+<div class="col" style="flex:1;gap:10px;justify-content:center" hx-get="{{ url }}" hx-trigger="load delay:1500ms" hx-target="#avis" hx-swap="innerHTML">
+  <span style="font:700 13px var(--fh);letter-spacing:.14em;color:var(--amber)">VISION ANALYSE…</span>
+  <div class="steps">{% for e in dem.etapes %}<div class="step {{ 'live' if loop.last }}"><span class="d"></span>{{ e }}{{ '…' if loop.last }}</div>{% endfor %}</div>
+</div>
+{% elif avis %}
+{% set CF = {'haute':'green','moyenne':'amber','faible':'red'} %}
+<div class="row between" style="flex:0 0 auto"><span class="row wrap"><span style="font:700 13px var(--fh);letter-spacing:.14em;color:var(--amber)">AVIS DE VISION</span>
+  <span class="tag {{ CF.get(avis.confiance, 'amber') }}">Confiance {{ avis.confiance }}</span></span>
+  <button class="btn btn-s" hx-post="/football/analyser/{{ m.ligue }}/{{ m.id }}" hx-vals='{"jour": "{{ m.debut[:10] }}"}' hx-target="#avis" hx-swap="innerHTML" aria-label="Régénérer l'avis">Régénérer</button></div>
+<div class="scroll col" style="flex:1;gap:12px;padding-right:8px">
+  <p style="font-size:14px;line-height:1.6">{{ avis.resume }}</p>
+  <div class="col" style="gap:8px;font-size:13px;line-height:1.5">
+    {% for r in avis.raisons %}{% set lab = {'dom': 'Pour ' ~ m.dom.court, 'ext': 'Pour ' ~ m.ext.court}.get(r.cote, 'Incertain') %}
+    <div style="border-left:2px solid var(--ring);padding-left:12px"><b style="color:{{ {'dom':'var(--green)','ext':'var(--blue)'}.get(r.cote, 'var(--amber)') }}">{{ lab }} ·</b> {{ r.texte }}</div>{% endfor %}
+  </div>
+  <details class="ans" style="display:flex;flex-direction:column;gap:12px">
+    <summary class="btn" style="align-self:flex-start;min-height:38px;list-style:none">Analyse complète <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div style="border-top:1px solid var(--line);padding-top:14px;margin-top:12px" class="ans">{{ avis.analyse|md }}</div>
+  </details>
+  <div class="meta">Sources : {{ (avis.sources or ['ESPN'])|join(', ') }} · générée à {{ avis.cree_le[11:16] }} · gardée jusqu'à la fin du match</div>
+</div>
+{% else %}
+<div class="col" style="flex:1;align-items:flex-start;justify-content:center;gap:14px">
+  <span style="font:700 13px var(--fh);letter-spacing:.14em;color:var(--amber)">AVIS DE VISION</span>
+  {% if dem_err %}<p class="warn" style="font-size:14px">Indisponible : {{ dem_err.reponse }}</p>{% endif %}
+  <p style="font-size:14px;line-height:1.6;max-width:460px">{% if m.etat == 'post' %}Match terminé.{% else %}Pas encore analysé. Vision lit les données du match (ESPN), puis donne son avis et une analyse complète. L'avis est gardé jusqu'à la fin du match : le rouvrir ne consomme pas de quota.{% endif %}</p>
+  {% if m.etat != 'post' %}<button class="btn btn-r" hx-post="/football/analyser/{{ m.ligue }}/{{ m.id }}" hx-vals='{"jour": "{{ m.debut[:10] }}"}' hx-target="#avis" hx-swap="innerHTML">Analyser avec Vision</button>{% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Lettre · {{ o.entreprise }}</title>
+<style>@page{size:A4;margin:22mm 20mm}body{font:11.5pt/1.55 Georgia,'Times New Roman',serif;color:#000;max-width:170mm;margin:24px auto}
+.top{display:flex;justify-content:space-between;margin-bottom:28px}.obj{margin:18px 0}p{white-space:pre-line;margin:0}
+.no-print{margin-bottom:20px;font:14px sans-serif}@media print{.no-print{display:none}}</style></head>
+<body><div class="no-print"><button onclick="window.print()">Enregistrer en PDF</button> (Imprimer → « Enregistrer au format PDF »)</div>
+<div class="top"><div><b>Léo Dupuy</b></div><div>Lille, le {{ auj.strftime('%d/%m/%Y') }}</div></div>
+<div class="obj"><b>Objet :</b> candidature · {{ o.titre }}{{ ' (' ~ o.type|lower ~ ')' if o.type }} · {{ o.entreprise }}</div>
+<p>{{ o.lettre }}</p>
+<script>if(location.hash==='#print')window.print()</script>
+</body></html>

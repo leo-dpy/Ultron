@@ -1,0 +1,31 @@
+{# Réponse d'Ultron / Vision / Jarvis / Friday. Se rafraîchit tant que Claude travaille. #}
+{% set flottant = cible == 'flottant' %}
+<section class="card {{ 'floating' if flottant }}" id="dem-{{ d.id }}" aria-live="polite" style="gap:12px;padding:18px 20px;{{ 'flex:1 1 auto;' if not flottant }}"
+  {% if d.statut == 'en_cours' %}hx-get="/demande/{{ d.id }}?cible={{ cible }}" hx-trigger="load delay:1200ms" hx-swap="outerHTML"{% endif %} {% if flottant %}data-esc-close{% endif %}>
+  <div class="row between">
+    <span class="row" style="min-width:0"><span class="per per-{{ d.persona }} c4">{{ d.persona }}</span>
+      <span style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ d.question }}</span></span>
+    {% if fermer %}<button class="btn btn-i" aria-label="Fermer la réponse" hx-get="{{ fermer }}" hx-target="{{ fermer_cible|default('#centre') }}" hx-swap="innerHTML"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    {% else %}<button class="btn btn-i" aria-label="Fermer la réponse" onclick="this.closest('section').remove()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>{% endif %}
+  </div>
+  <div class="scroll grow col" style="gap:12px;padding-right:6px">
+    {% if route %}<div class="sub">{{ route }}</div>{% endif %}
+    <div class="steps">
+      {% for e in d.etapes %}<div class="step {{ 'live' if d.statut == 'en_cours' and loop.last }}"><span class="d"></span>{{ e }}{{ '…' if d.statut == 'en_cours' and loop.last }}</div>{% endfor %}
+      {% if d.statut == 'erreur' %}<div class="step err"><span class="d"></span>Indisponible : {{ d.reponse }}</div>{% endif %}
+    </div>
+    {% if d.statut == 'fini' %}
+    <div class="ans">{{ d.texte|md }}</div>
+    {% for b in d.brouillons %}
+      <div class="draft" id="br-{{ d.id }}-{{ loop.index }}">{{ b }}</div>
+      <div><button class="btn btn-s" data-copy="br-{{ d.id }}-{{ loop.index }}">Copier</button> <span class="meta">Ultron n'envoie rien : tu l'envoies toi-même.</span></div>
+    {% endfor %}
+    {% for a in d.actions %}{% include "partials/action.html" %}{% endfor %}
+    <div class="meta">{% if d.duree_ms %}claude -p · {{ (d.duree_ms / 1000)|round|int }} s · {% endif %}{{ d.fini_le[11:16] }}</div>
+    {% endif %}
+  </div>
+  {% if essais %}<div class="row scroll" style="gap:6px;flex-wrap:nowrap;overflow-x:auto;border-top:1px solid var(--ring);padding-top:10px">
+    <span class="sub" style="font-size:12px;flex:0 0 auto">Essaie :</span>
+    {% for e in essais if e != d.question %}<button class="tag" style="text-transform:none;letter-spacing:0;font:600 12px var(--fb);flex:0 0 auto" hx-post="/demander" hx-vals='{"question": {{ e|tojson|forceescape }}, "mode": "auto", "page": "{{ d.page }}", "cible": "{{ cible }}"}' hx-target="#{{ cible }}">{{ e }}</button>{% endfor %}
+  </div>{% endif %}
+</section>

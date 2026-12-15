@@ -1,0 +1,24 @@
+{% set lum = a.type == 'lumiere' %}
+<div class="card" id="dev-{{ a.cle }}" style="padding:32px;justify-content:space-between;gap:22px;{{ 'border-color:var(--on-tile);--card:var(--on-fill)' if lum and a.allume }}">
+  <div class="row between" style="gap:16px">
+    <div class="row" style="gap:16px"><span class="c10" style="width:52px;height:52px;flex:0 0 52px;background:var(--surf);display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="{{ a.teinte if (a.allume or not lum) else 'var(--tx2)' }}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ icones[a.cle] }}"/></svg></span>
+      <div><h2 style="font:700 26px var(--fh)">{{ a.nom }}</h2>
+        <div class="sub" style="margin-top:4px">{% if lum %}{{ ('Allumé' if a.cle == 'led' else 'Allumée') if a.allume else ('Éteint' if a.cle == 'led' else 'Éteinte') }}{{ ' · ' ~ a.couleur if a.allume and a.couleur }}{{ '' if a.reel else ' · état non relu' }}
+          {% else %}<span class="{{ 'info' if signal }}">{{ 'Signal ' ~ signal if signal else 'Commande seule (infrarouge, sans état)' }}</span>{% endif %}</div></div></div>
+    {% if lum %}<button role="switch" aria-checked="{{ 'true' if a.allume else 'false' }}" aria-label="{{ a.nom }}" hx-post="/domotique/{{ a.cle }}/basculer" hx-target="#carte-{{ a.cle }}" hx-swap="innerHTML"
+      style="width:64px;height:36px;flex:0 0 64px;border-radius:999px;border:0;cursor:pointer;position:relative;padding:0;background:{{ 'var(--red);box-shadow:0 0 18px rgba(220,30,45,.5)' if a.allume else 'var(--ring)' }}">
+      <span style="position:absolute;top:4px;left:{{ '32px' if a.allume else '4px' }};width:28px;height:28px;border-radius:50%;background:#fff;transition:left .15s"></span></button>{% endif %}
+  </div>
+  {% if lum %}
+  <div class="row" style="gap:12px"><span class="sub" style="margin-right:4px">Couleur</span>
+    {% for v, l, h in couleurs %}<button aria-label="{{ l }}" aria-pressed="{{ 'true' if a.couleur == v and a.allume else 'false' }}" hx-post="/domotique/{{ a.cle }}/couleur?couleur={{ v }}" hx-target="#carte-{{ a.cle }}" hx-swap="innerHTML"
+      style="width:48px;height:48px;border-radius:50%;cursor:pointer;padding:0;background:{{ h }};border:3px solid {{ 'var(--tx)' if a.couleur == v and a.allume else 'var(--card)' }};outline:1px solid var(--ring)"></button>{% endfor %}
+  </div>
+  {% else %}
+  <div class="row" style="gap:12px">
+    {% for act, l in [('on', 'On'), ('off', 'Off')] %}<button class="btn" style="flex:1;min-height:72px;font-size:16px" hx-post="/domotique/{{ a.cle }}/{{ act }}" hx-target="#carte-{{ a.cle }}" hx-swap="innerHTML">{{ l }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% if erreur %}<div class="warn" style="font-size:13px">Indisponible : {{ erreur }}</div>{% endif %}
+</div>

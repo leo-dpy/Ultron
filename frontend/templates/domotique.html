@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Ultron · Domotique{% endblock %}
+{% block header_right %}
+  <span class="tag blue" style="font-size:12px;padding:9px 12px">Jarvis</span>
+  <span class="sub hide-m">SwitchBot · 5 appareils · aussi reliés à Alexa</span>
+{% endblock %}
+{% block main %}
+<main class="main avec-barre" style="display:flex;flex-direction:column;justify-content:center;gap:28px;padding-bottom:190px">
+  {% if not configure %}<div class="sub warn" style="text-align:center">SwitchBot non configuré : ajoute le jeton et le secret dans le .env du conteneur (jamais dans un chat). Les boutons répondront « indisponible ».</div>{% endif %}
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+    {% for cle in ['led', 'ampoule'] %}{% set a = appareils[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+    {% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = signaux[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+  </div>
+</main>
+{% endblock %}

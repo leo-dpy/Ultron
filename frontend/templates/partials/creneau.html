@@ -1,0 +1,26 @@
+{# Fiche d'un créneau (note ; jour et heure si perso) ou nouvel événement perso #}
+<section class="card" style="flex:1 1 auto;gap:12px">
+  <div class="row"><button class="btn btn-s" hx-get="/accueil/planning" hx-target="#centre" hx-swap="innerHTML" aria-label="Retour au planning">← Retour</button><span class="eye">{{ 'Nouvel événement' if c.nouveau else 'Créneau' }}</span></div>
+  {% if c.nouveau %}
+  <form class="col" style="gap:12px;flex:1" hx-post="/accueil/evenement" hx-target="#centre" hx-swap="innerHTML">
+    <label class="eye" for="ev-t">Titre</label><input id="ev-t" name="titre" class="field" required placeholder="Ex. Appel Capgemini">
+    <div class="row"><select name="jour" aria-label="Jour" class="field" style="flex:1">{% for j in jours %}<option value="{{ j.isoformat() }}">{{ JOURS_L[j.weekday()] }} {{ j.day }}</option>{% endfor %}</select>
+      <input type="time" name="heure" aria-label="Heure" class="field num" style="width:130px" required value="18:00"></div>
+    <label class="eye" for="ev-n">Note</label><textarea id="ev-n" name="note" rows="3" class="field" placeholder="Facultatif"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:auto"><button type="button" class="btn" hx-get="/accueil/planning" hx-target="#centre">Annuler</button><button class="btn btn-r">Ajouter</button></div>
+  </form>
+  {% else %}
+  <div><div style="font:700 20px var(--fh)">{{ c.titre }}</div>
+    <div class="sub" style="margin-top:4px">{{ 'École' if c.source == 'ecole' else 'Perso' }}{{ ' · ' ~ c.detail if c.detail }} · {{ c.debut[8:10] }}/{{ c.debut[5:7] }} {{ c.debut[11:16] }}{{ '–' ~ c.fin[11:16] if c.fin }}</div></div>
+  <form class="col" style="gap:12px;flex:1" hx-post="/accueil/creneau" hx-target="#centre" hx-swap="innerHTML">
+    <input type="hidden" name="cle" value="{{ c.cle }}">
+    <label for="pnote" class="eye">Note</label>
+    <textarea id="pnote" name="note" rows="3" class="field" placeholder="Ex. apporter la VM pfSense">{{ c.note }}</textarea>
+    {% if c.source == 'perso' %}
+    <div class="row"><select name="jour" aria-label="Jour" class="field" style="flex:1">{% for j in jours %}<option value="{{ j.isoformat() }}" {{ 'selected' if j.isoformat() == c.debut[:10] }}>{{ JOURS_L[j.weekday()] }} {{ j.day }}</option>{% endfor %}</select>
+      <input type="time" name="heure" aria-label="Heure" class="field num" style="width:130px" value="{{ c.debut[11:16] }}"></div>
+    {% else %}<div class="sub" style="font-size:12px;line-height:1.45">Cours de l'école (iCal) : l'horaire se change côté école. La note reste dans Ultron.</div>{% endif %}
+    <div class="row" style="justify-content:flex-end;margin-top:auto"><button type="button" class="btn" hx-get="/accueil/planning" hx-target="#centre">Annuler</button><button class="btn btn-r">Enregistrer</button></div>
+  </form>
+  {% endif %}
+</section>

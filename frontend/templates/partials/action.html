@@ -1,0 +1,8 @@
+{# Une action proposée par Claude : récap + bouton Valider. Rien ne change sans clic. #}
+{% set i = loop.index0 if loop is defined else idx %}
+<div class="recap" id="act-{{ d.id }}-{{ i }}">
+  <div style="font-size:13px;line-height:1.5"><span class="eye">Récap à valider · {{ libelles[a.action] }}</span>{{ a|recap }}</div>
+  {% if i in d.faites %}<span class="tag green">✓ {{ fait_msg|default('Fait') }}</span>
+  {% else %}<span class="row"><button class="btn btn-s" hx-post="/actions/{{ d.id }}/{{ i }}/ignorer" hx-target="#act-{{ d.id }}-{{ i }}" hx-swap="outerHTML">Non</button>
+    <button class="btn btn-r btn-s" hx-post="/actions/{{ d.id }}/{{ i }}" hx-target="#act-{{ d.id }}-{{ i }}" hx-swap="outerHTML">Valider</button></span>{% endif %}
+</div>

@@ -1,0 +1,188 @@
+"""Tests de bout en bout avec un faux `claude -p` (aucun appel réseau ni quota)."""
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ICI = Path(__file__).parent
+os.environ["ULTRON_DATA"] = tempfile.mkdtemp(prefix="ultron-t-")
+os.environ["ULTRON_CLAUDE_BIN"] = str(ICI / "fake_claude.py")
+os.environ.setdefault("ICAL_ECOLE_URL", "")
+sys.path.insert(0, str(ICI.parent))
+sys.path.insert(0, str(ICI))
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+import demo  # noqa: E402
+from ultron import db, demandes, web  # noqa: E402
+
+os.chmod(ICI / "fake_claude.py", 0o755)
+
+
+@pytest.fixture(scope="module")
+def c():
+    with TestClient(web.app) as client:
+        demo.seed()
+        yield client
+
+
+def attendre(did, n=60):
+    for _ in range(n):
+        d = demandes.lire(did)
+        if d["statut"] != "en_cours":
+            return d
+        time.sleep(0.1)
+    raise AssertionError("demande bloquée")
+
+
+def dernier_id():
+    return db.row("SELECT max(id) m FROM demandes")["m"]
+
+
+def test_pages(c):
+    for p in ("/", "/candidatures", "/football", "/domotique", "/bourse"):
+        r = c.get(p)
+        assert r.status_code == 200, p
+    assert "Bonsoir" in c.get("/").text or "Bonjour" in c.get("/").text
+
+
+def test_taches(c):
+    r = c.post("/taches", data={"libelle": "Tester Ultron"})
+    assert "Tester Ultron" in r.text
+    tid = db.row("SELECT id FROM taches WHERE libelle='Tester Ultron'")["id"]
+    c.post(f"/taches/{tid}/basculer")
+    assert db.row("SELECT faite FROM taches WHERE id=?", tid)["faite"] == 1
+
+
+def test_demander_et_valider_action(c):
+    r = c.post("/demander", data={"question": "Qu'est-ce que j'ai demain ?", "mode": "auto", "page": "accueil", "cible": "centre"})
+    assert r.status_code == 200 and "ULTRON" in r.text
+    d = attendre(dernier_id())
+    assert d["statut"] == "fini" and d["actions"][0]["action"] == "tache_ajouter"
+    r = c.post(f"/actions/{d['id']}/0")
+    assert "Tâche ajoutée" in r.text
+    assert db.row("SELECT 1 FROM taches WHERE libelle=?", "Préparer l'appel")
+    # Une 2e validation ne refait rien
+    c.post(f"/actions/{d['id']}/0")
+    assert db.row("SELECT count(*) n FROM taches WHERE libelle=?", "Préparer l'appel")["n"] == 1
+
+
+def test_routage():
+    assert demandes.router("Analyse Lille Marseille") == "foot"
+    assert demandes.router("pourquoi mon ETF a baissé") == "bourse"
+    assert demandes.router("allume la LED en bleu") == "domotique"
+    assert demandes.router("rédige ma relance Listen Too") == "candidatures"
+    assert demandes.router("salut") == "accueil"
+
+
+def test_actualiser_excel(c):
+    c.post("/candidatures/actualiser")
+    d = attendre(dernier_id())
+    assert d["statut"] == "fini", d["reponse"]
+    time.sleep(0.2)
+    lignes, _ = __import__("ultron.pages.candidatures", fromlist=["x"]).excel()
+    assert lignes[0]["entreprise"] == "Capgemini"
+
+
+def test_offre_par_lien(c):
+    c.post("/demander", data={"question": "https://exemple.fr/offre", "mode": "candidatures", "page": "candidatures", "cible": "flottant"})
+    attendre(dernier_id())
+    time.sleep(0.2)
+    o = db.row("SELECT * FROM offres WHERE url='https://exemple.fr/offre'")
+    assert o and o["titre"] == "Stage SOC" and o["source"] == "manuel"
+
+
+def test_candidater_lettre_envoye(c):
+    oid = db.row("SELECT id FROM offres WHERE url='https://exemple.fr/offre'")["id"]
+    r = c.post(f"/candidatures/offre/{oid}/candidater")
+    assert r.status_code == 200
+    attendre(dernier_id())
+    time.sleep(0.2)
+    o = db.row("SELECT * FROM offres WHERE id=?", oid)
+    assert o["statut"] == "en_cours" and "Léo Dupuy" in o["lettre"]
+    assert "J'ai envoyé" in c.get(f"/candidatures/offre/{oid}").text
+    assert "Récap à valider" in c.get(f"/candidatures/offre/{oid}/recap").text
+    r = c.post(f"/candidatures/offre/{oid}/envoye")
+    assert "ligne Excel à recopier" in r.text
+    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "candidatee"
+    assert db.row("SELECT count(*) n FROM relances WHERE offre_id=?", oid)["n"] == 2
+
+
+def test_chat_et_proposition(c):
+    r = c.post("/candidatures/chat/capgemini", data={"message": "Bonjour, nous vous proposons un entretien."})
+    assert r.status_code == 200
+    attendre(dernier_id())
+    time.sleep(0.3)
+    html = c.get("/candidatures/chat/capgemini").text
+    assert "Récap à valider" in html and "Bonjour, merci" in html
+    mid = db.row("SELECT id FROM messages WHERE candidature='capgemini' AND role='proposition'")["id"]
+    r = c.post(f"/candidatures/proposition/{mid}")
+    assert "Validé" in r.text
+
+
+def test_ignorer_restaurer(c):
+    oid = db.row("SELECT id FROM offres WHERE statut='proposee'")["id"]
+    c.post(f"/candidatures/offre/{oid}/ignorer")
+    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "ignoree"
+    c.post(f"/candidatures/offre/{oid}/restaurer")
+    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "proposee"
+
+
+def test_planning_creneau(c):
+    ev = db.row("SELECT id, debut FROM evenements WHERE titre='Appel Capgemini'")
+    r = c.get("/accueil/creneau", params={"cle": f"perso:{ev['id']}"})
+    assert "Enregistrer" in r.text
+    r = c.post("/accueil/creneau", data={"cle": f"perso:{ev['id']}", "note": "OK", "jour": ev["debut"][:10], "heure": "20:30"})
+    assert "déplacé" in r.text
+    assert db.row("SELECT debut FROM evenements WHERE id=?", ev["id"])["debut"].endswith("20:30")
+
+
+def test_securite_cle_api(monkeypatch):
+    """ANTHROPIC_API_KEY ne doit jamais être transmise à claude -p."""
+    import asyncio
+    from ultron import claude
+    vu = {}
+
+    async def faux(*cmd, **kw):
+        vu["env"] = kw["env"]
+        raise FileNotFoundError
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", faux)
+    asyncio.run(claude.lancer("accueil", "x"))
+    assert "ANTHROPIC_API_KEY" not in vu["env"]
+
+
+def test_football_avis_et_vision(c):
+    r = c.post("/football/analyser/fra.1/401")
+    assert "VISION ANALYSE" in r.text
+    attendre(dernier_id())
+    time.sleep(0.2)
+    a = db.row("SELECT contenu, expire_le FROM avis WHERE match_id='401'")
+    assert a and '"dom": 41' in a["contenu"]
+    page = c.get("/football?comp=fra.1&match=401&ligue=fra.1").text
+    assert "Confiance moyenne" in page and "41 %" in page
+    c.post("/football/vision/fra.1/401", data={"question": "Qui est absent ?"})
+    attendre(dernier_id())
+    assert "Réponse de test" in c.get("/football/vision/fra.1/401").text
+
+
+def test_domotique_sans_switchbot(c):
+    r = c.post("/domotique/clim/on")
+    assert "Indisponible" in r.text and "non configuré" in r.text
+    assert "non configuré" in c.get("/api/domotique").text
+    assert c.post("/api/domotique/led/exploser").status_code == 400
+
+
+def test_bourse_api_et_page(c):
+    t = c.get("/api/bourse/etf?periode=1M").text
+    assert "Yahoo Finance" in t and "DCAM.PA" in t
+    assert "Composition" in c.get("/bourse").text
+
+
+def test_rendu_echappe():
+    from ultron import rendu
+    h = str(rendu.md("<script>alert(1)</script> **gras** [lien](https://a.fr)"))
+    assert "<script>" not in h and "<b>gras</b>" in h and 'href="https://a.fr"' in h

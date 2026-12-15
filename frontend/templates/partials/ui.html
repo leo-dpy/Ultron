@@ -1,0 +1,56 @@
+{% macro logo() -%}
+<a href="/" aria-label="Ultron, accueil" class="logo"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset="1" stop-color="#7D8693"/></linearGradient></defs><path d="M8 8h16v26c0 6 16 6 16 0V8h16v32L32 58 8 40z" class="logo-u" fill="url(#mk)"/><rect x="26" y="17" width="12" height="4.5" rx="2.2" fill="#FF3B47"/></svg><b>ULTRON</b></a>
+<style>[data-theme=light] .logo-u{fill:#000}</style>
+{%- endmacro %}
+
+{% set NAV = [
+ ('accueil','Accueil','/','M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'),
+ ('candidatures','Candidatures','/candidatures','M4 8h16v11H4zM9 8V5h6v3M4 13h16'),
+ ('foot','Football','/football','M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8l4 3-1.5 4.5h-5L8 11z'),
+ ('domotique','Domotique','/domotique','M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'),
+ ('bourse','Bourse','/bourse','M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3')] %}
+{% set PER = {
+ 'ULTRON': ('var(--red-tx)','Demander à Ultron… (ou colle le lien d\'une offre)'),
+ 'VISION': ('var(--amber)','Demander à Vision : un match, une équipe, une stat…'),
+ 'JARVIS': ('var(--blue)','Demander à Jarvis : « allume la LED en bleu »…'),
+ 'FRIDAY': ('var(--violet)','Demander à Friday : ton ETF, une actu, les frais…')} %}
+
+{% macro dock(active, persona=none, mode='accueil', page='') -%}
+<div class="dock">
+  {% if persona %}{% set p = PER[persona] %}
+  <form class="dock-ask" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="this.reset()">
+    <span aria-hidden="true" class="d" style="background:{{ p[0] }};box-shadow:0 0 10px {{ p[0] }}"></span>
+    <span aria-hidden="true" class="who" style="color:{{ p[0] }}">{{ persona }}</span>
+    <label for="dock-q" class="sr">{{ p[1] }}</label>
+    <input id="dock-q" name="question" placeholder="{{ p[1] }}" autocomplete="off" required>
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="page" value="{{ active }}">
+    <input type="hidden" name="cible" value="flottant">
+    <span aria-hidden="true" class="kbd">Entrée</span>
+  </form>
+  {% endif %}
+  <nav aria-label="Navigation principale" class="dock-nav">
+    {% for id, label, href, d in NAV %}
+    <a href="{{ href }}" class="{{ 'on' if id == active }}" aria-label="{{ label }}" {% if id == active %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ d }}"/></svg><span>{{ label }}</span></a>
+    {% endfor %}
+  </nav>
+</div>
+<div id="flottant"></div>
+{%- endmacro %}
+
+{% macro crest(e) -%}
+<span class="crest" style="--cc:{{ e.couleur|default('#8D96A3') }}">{% if e.logo %}<img src="{{ e.logo }}" alt="" loading="lazy">{% else %}{{ e.abbr }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro src(d, prefixe='') -%}
+{%- if d and d.ok -%}<span class="meta">{{ prefixe }}{{ d.source }} · {{ d.heure }}{% if d.perime %} · <span class="warn">ancien, source en panne</span>{% endif %}</span>
+{%- elif d -%}<span class="meta warn">{{ d.source }} : indisponible{% if d.erreur and 'configur' in d.erreur %} ({{ d.erreur }}){% endif %}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro indispo(d) -%}
+<div class="sub warn" style="padding:6px 0">Indisponible{% if d and d.erreur and 'configur' in d.erreur %} : {{ d.erreur }}{% endif %}.</div>
+{%- endmacro %}
+
+{% macro bar(label, detail, valeur, pct) -%}
+<div><div class="row between" style="font-size:14px;align-items:baseline"><span>{{ label }} <span class="sub">{{ detail }}</span></span><span class="num">{{ valeur }}</span></div><div class="bar"><i style="width:{{ [pct, 100]|min }}%"></i></div></div>
+{%- endmacro %}

@@ -1,0 +1,50 @@
+{% import "partials/ui.html" as ui %}
+{% if c.ok and c.valeur.points|length > 1 %}
+{% set pts = c.valeur.points %}{% set vals = pts|map(attribute=1)|list %}
+{% set lo = vals|min %}{% set hi = vals|max %}{% set pad = ((hi - lo) * 0.1) or 0.05 %}
+{% set a = lo - pad %}{% set b = hi + pad %}
+{% set var = ((vals[-1] - vals[0]) / vals[0] * 100) if periode != '1J' else (j.valeur.variation if j.ok else none) %}
+<div class="row between wrap" style="align-items:flex-end;gap:16px">
+  <div><div class="num" style="font-size:40px;line-height:1" id="g-prix">{{ c.valeur.prix|fr }} €</div>
+    <div class="num" id="g-var" style="margin-top:8px;font-size:14px;color:{{ 'var(--green)' if var is not none and var >= 0 else 'var(--red-soft)' }}" data-txt="{{ ('+' if var >= 0 else '−') ~ (var|abs)|fr(1) ~ ' % sur ' ~ periode if var is not none else 'variation indisponible' }}">{{ ('+' if var >= 0 else '−') ~ (var|abs)|fr(1) ~ ' % sur ' ~ periode if var is not none else 'variation indisponible' }}</div></div>
+  <div role="tablist" aria-label="Période" class="c8" style="display:flex;gap:4px;background:var(--surf);padding:4px">
+    {% for p in periodes %}<button role="tab" aria-selected="{{ 'true' if p == periode else 'false' }}" class="c6" hx-get="/bourse/graphe?periode={{ p }}" hx-target="#graphe" hx-swap="innerHTML"
+      style="font:500 13px var(--fm);border:0;min-height:40px;min-width:50px;cursor:pointer;background:{{ 'var(--red)' if p == periode else 'transparent' }};color:{{ '#fff' if p == periode else 'var(--silver)' }}">{{ p }}</button>{% endfor %}
+  </div>
+</div>
+<div style="flex:1;min-height:240px;display:flex;flex-direction:column;gap:8px">
+  <div style="flex:1;min-height:0;display:flex;gap:12px">
+    <div style="flex:1;position:relative;min-width:0" id="g-zone" data-pts='{{ pts|tojson }}' data-a="{{ a }}" data-b="{{ b }}" data-prix="{{ c.valeur.prix|fr }} €">
+      <svg viewBox="0 0 1330 260" preserveAspectRatio="none" role="img" aria-label="Graphique du cours, survole pour lire les valeurs" style="position:absolute;inset:0;width:100%;height:100%">
+        {% for y in [30, 140, 250] %}<line x1="0" y1="{{ y }}" x2="1330" y2="{{ y }}" stroke="var(--line)" vector-effect="non-scaling-stroke"/>{% endfor %}
+        {% set n = vals|length %}
+        {% set ns = namespace(d='') %}{% for v in vals %}{% set ns.d = ns.d ~ ('M' if loop.first else ' L') ~ '%.1f %.1f'|format(loop.index0 * 1330 / (n - 1), 250 - (v - a) / (b - a) * 220) %}{% endfor %}
+        <path d="{{ ns.d }} L1330 250 L0 250 Z" fill="var(--red)" fill-opacity=".08"/>
+        <path d="{{ ns.d }}" fill="none" stroke="var(--red-tx)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <line id="g-h" x1="0" y1="20" x2="0" y2="250" stroke="var(--silver)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" style="display:none"/>
+      </svg>
+      <span id="g-dot" aria-hidden="true" style="display:none;position:absolute;pointer-events:none;width:12px;height:12px;border-radius:50%;background:var(--bg);border:3px solid var(--red-tx);transform:translate(-50%,-50%)"></span>
+    </div>
+    <div class="num" style="width:52px;position:relative;font-size:12px;color:var(--tx2)">
+      <span style="position:absolute;right:0;top:11.5%;transform:translateY(-50%)">{{ b|fr }}</span><span style="position:absolute;right:0;top:53.8%;transform:translateY(-50%)">{{ ((a + b) / 2)|fr }}</span><span style="position:absolute;right:0;top:96.2%;transform:translateY(-50%)">{{ a|fr }}</span></div>
+  </div>
+  <div class="num row between" style="font-size:12px;color:var(--tx2);margin-right:64px"><span>{{ pts[0][0] }}</span><span>{{ pts[(pts|length - 1) // 2][0] }}</span><span>{{ pts[-1][0] }}</span></div>
+</div>
+<div class="sub">Survole le graphe pour lire la valeur et la date. {{ ui.src(c) }} (non officiel){{ ' · cours ' ~ c.valeur.maj if c.valeur.maj }}</div>
+<script>
+(function(){
+  const z=document.getElementById('g-zone'); if(!z) return;
+  const P=JSON.parse(z.dataset.pts), a=+z.dataset.a, b=+z.dataset.b, n=P.length;
+  const h=document.getElementById('g-h'), dot=document.getElementById('g-dot'), prix=document.getElementById('g-prix'), vr=document.getElementById('g-var');
+  const f=v=>v.toFixed(2).replace('.',',')+' €';
+  z.addEventListener('mousemove',e=>{const r=z.getBoundingClientRect(); const i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left)/r.width*(n-1))));
+    const x=i*1330/(n-1), y=250-(P[i][1]-a)/(b-a)*220; h.setAttribute('x1',x);h.setAttribute('x2',x);h.style.display='';
+    dot.style.display='';dot.style.left=(x/1330*100)+'%';dot.style.top=(y/260*100)+'%';prix.textContent=f(P[i][1]);vr.textContent=P[i][0];vr.style.color='var(--silver)';});
+  z.addEventListener('mouseleave',()=>{h.style.display='none';dot.style.display='none';prix.textContent=z.dataset.prix;vr.textContent=vr.dataset.txt;vr.style.color='';});
+})();
+</script>
+{% else %}
+<h2 class="eye">{{ etf.nom }}</h2>
+{{ ui.indispo(c) }}
+<div class="row" style="gap:4px">{% for p in periodes %}<button class="btn btn-s" hx-get="/bourse/graphe?periode={{ p }}" hx-target="#graphe">{{ p }}</button>{% endfor %}</div>
+{% endif %}

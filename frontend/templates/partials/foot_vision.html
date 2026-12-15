@@ -1,0 +1,21 @@
+{% set attente = qr|selectattr('statut', 'equalto', 'en_cours')|list %}
+<h2 class="eye" style="color:var(--amber)">Demander à Vision <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb);color:var(--tx2)">{{ m.dom.court }} – {{ m.ext.court }}</span></h2>
+<div class="scroll col" aria-live="polite" style="flex:1;gap:10px;padding-right:4px" {% if attente %}hx-get="/football/vision/{{ m.ligue }}/{{ m.id }}?jour={{ m.debut[:10] }}" hx-trigger="load delay:1500ms" hx-target="#vision" hx-swap="innerHTML"{% endif %}>
+  {% for d in qr %}
+    <div class="c8" style="align-self:flex-end;background:var(--track);padding:9px 13px;max-width:85%;font-size:14px;line-height:1.5">{{ d.question }}</div>
+    {% if d.statut == 'en_cours' %}<div class="steps">{% for e in d.etapes %}<div class="step {{ 'live' if loop.last }}"><span class="d" style="{{ 'background:var(--amber);box-shadow:0 0 10px var(--amber)' if loop.last }}"></span>{{ e }}{{ '…' if loop.last }}</div>{% endfor %}</div>
+    {% elif d.statut == 'erreur' %}<div class="warn" style="font-size:13px">Indisponible : {{ d.reponse }}</div>
+    {% else %}<div class="c8 ans" style="align-self:flex-start;background:var(--surf);padding:11px 14px;max-width:94%">{{ d.texte|md }}<span class="meta">claude -p · mode Vision · {{ d.fini_le[11:16] }}</span></div>{% endif %}
+  {% else %}
+    <div class="sub" style="line-height:1.5">Une question sur ce match ou une autre équipe : Vision répond avec les chiffres d'ESPN et leur heure.</div>
+  {% endfor %}
+</div>
+<div class="row wrap" style="gap:6px;flex:0 0 auto">
+  {% for t in ['Compare les défenses', 'Qui est absent ?', 'Pourquoi cet avis ?'] %}
+  <button class="tag" style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)" hx-post="/football/vision/{{ m.ligue }}/{{ m.id }}" hx-vals='{"question": "{{ t }}", "jour": "{{ m.debut[:10] }}"}' hx-target="#vision" hx-swap="innerHTML">{{ t }}</button>{% endfor %}
+</div>
+<form class="field-wrap row" style="gap:10px;flex:0 0 auto" hx-post="/football/vision/{{ m.ligue }}/{{ m.id }}" hx-target="#vision" hx-swap="innerHTML">
+  <input type="hidden" name="jour" value="{{ m.debut[:10] }}">
+  <label for="va" class="sr">Demander à Vision</label>
+  <input id="va" name="question" class="field" placeholder="Demander à Vision, puis Entrée" autocomplete="off" required style="min-height:44px">
+</form>

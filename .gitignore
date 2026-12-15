@@ -5,6 +5,7 @@ data/*
 # Secrets
 .env
 .env.*
+!.env.example
 *.env
 *.pem
 *.key
@@ -20,3 +21,6 @@ secrets*
 __pycache__/
 *.pyc
 node_modules/
+
+# Environnement Python
+.venv/

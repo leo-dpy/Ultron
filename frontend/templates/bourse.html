@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Ultron · Bourse{% endblock %}
+{% block header_right %}
+  <span class="tag violet" style="font-size:12px;padding:9px 12px">Friday</span>
+  <span class="sub hide-m">{{ etf.nom }} · {{ etf.isin }} · PEA Boursorama</span>
+{% endblock %}
+{% block main %}
+<main class="main avec-barre" style="grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) 420px;gap:20px">
+  <section class="card" id="graphe" style="gap:12px">{% include "partials/bourse_graphe.html" %}</section>
+  <div class="col" style="gap:16px">
+    <section class="card" id="pourquoi" style="border-color:var(--red-bg)">{% include "partials/bourse_pourquoi.html" %}</section>
+    <section class="card" style="gap:12px">
+      <h2 class="eye">Composition <span class="tag">approx.</span></h2>
+      {% for k, v in compo %}{{ ui.bar(k, '', v ~ ' %', v) }}{% endfor %}
+      <div class="meta">Répartition approximative du MSCI World : la vraie est sur la fiche de l'émetteur (Amundi).</div>
+    </section>
+  </div>
+  <section class="card" id="actus" style="grid-column:1 / -1;min-height:220px">{% include "partials/bourse_actus.html" %}</section>
+</main>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% import "partials/ui.html" as ui %}
+<div role="tablist" aria-label="Championnat" class="c8" style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;background:var(--surf);padding:3px">
+  {% for c, l in onglets %}<button role="tab" aria-selected="{{ 'true' if c == comp else 'false' }}" class="c6" hx-get="/accueil/foot?comp={{ c }}" hx-target="#foot-card" hx-swap="innerHTML"
+    style="font:700 12px var(--fb);border:0;min-height:36px;cursor:pointer;background:{{ 'var(--red)' if c == comp else 'transparent' }};color:{{ '#fff' if c == comp else 'var(--silver)' }}">{{ l }}</button>{% endfor %}
+</div>
+<div class="col" style="gap:10px;flex:0 0 auto">
+  {% for m in matchs %}
+  <a href="/football?match={{ m.id }}&ligue={{ m.ligue }}" class="c8" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;background:var(--surf);color:var(--tx)">
+    <span class="col" style="gap:6px">
+      <span class="row" style="font-weight:700;font-size:14px">{{ ui.crest(m.dom) }}{{ m.dom.court }}{% if m.etat != 'pre' %} <span class="num" style="margin-left:auto">{{ m.dom.score }}</span>{% endif %}</span>
+      <span class="row" style="font-weight:700;font-size:14px">{{ ui.crest(m.ext) }}{{ m.ext.court }}{% if m.etat != 'pre' %} <span class="num" style="margin-left:auto">{{ m.ext.score }}</span>{% endif %}</span>
+    </span>
+    <span class="col" style="text-align:right;gap:6px">
+      {% set d = m.debut[:10] %}<span class="num sub">{% if m.etat == 'in' %}<span class="bad">● {{ m.statut }}</span>{% else %}{{ m.debut[8:10] }}/{{ m.debut[5:7] }} {{ m.debut[11:16] }}{% endif %}</span>
+      {% if m.id in avis_ids %}<span class="num" style="font-size:12px">Avis prêt</span>{% elif m.etat == 'pre' %}<span style="font:700 12px var(--fb);color:var(--red-soft)">Analyser →</span>{% endif %}
+    </span>
+  </a>
+  {% else %}
+  {% if foot.ok or foot.source %}<div class="sub">Pas de match d'équipe suivie dans les 7 jours.</div>{% endif %}
+  {% endfor %}
+</div>
+<div class="scroll" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:1px;border-top:1px solid var(--line);padding-top:12px">
+  <div class="row between" style="font:600 11px var(--fh);letter-spacing:.12em;text-transform:uppercase;color:var(--tx2);margin-bottom:6px"><span>{{ 'Phase de ligue' if comp.startswith('uefa') else 'Places européennes' }}</span><span>Pts</span></div>
+  {% if tableau.ok %}
+  {% for r in tableau.valeur %}
+  <div class="row c5" style="gap:10px;font-size:13px;padding:4px 8px;{{ 'background:var(--surf);color:var(--tx)' if r.suivi else 'color:var(--tx2)' }}">
+    <span class="num" style="width:22px;color:var(--tx2)">{{ r.rang }}</span><span style="flex:1;font-weight:600">{{ r.court }}</span>
+    {% if r.zone %}{% set z = {'LDC':'blue','Europa':'amber','Conf.':'green','8es':'blue','Barrages':'amber','Relég.':'red'}[r.zone] %}<span class="tag {{ z }}" style="font-size:10px;padding:3px 6px">{{ r.zone }}</span>{% endif %}
+    <span class="num" style="color:var(--tx2);width:40px;text-align:right">{{ r.diff }}</span><span class="num" style="width:34px;text-align:right">{{ r.pts }}</span>
+  </div>
+  {% endfor %}
+  <div style="margin-top:6px">{{ ui.src(tableau) }}</div>
+  {% else %}{{ ui.indispo(tableau) }}{% endif %}
+</div>

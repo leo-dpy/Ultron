@@ -1,0 +1,35 @@
+{% set TAGS = {'Refusé':'', 'Retard':'amber', 'Entretien':'green', 'Candidaté':'blue', '?':''} %}
+<div class="scroll col" style="gap:16px">
+  <div class="row between" style="align-items:flex-start;gap:16px">
+    <div><h2 style="font:700 24px var(--fh)">{{ c.entreprise }}</h2>
+      <div class="sub" style="margin-top:6px">{{ c.poste }}{{ ' · ' ~ c.lieu if c.lieu }}{% set lien = (c.excel or {}).get('lien') or (c.offre or {}).get('url') %}{% if lien %} · <a href="{{ lien }}" target="_blank" rel="noopener" style="color:var(--red-soft)">offre en ligne</a>{% endif %}</div></div>
+    <span class="tag {{ TAGS.get(c.statut, '') }}" style="font-size:12px;padding:7px 12px">{{ c.statut }}</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+    {% for k, v, fait in etapes %}<div style="border-top:3px solid {{ 'var(--red)' if fait else 'var(--off)' }};padding-top:10px"><div class="eye" style="{{ 'color:var(--tx)' if fait }}">{{ k }}</div><div class="num sub" style="margin-top:4px">{{ v }}</div></div>{% endfor %}
+  </div>
+  <div class="row wrap" style="gap:8px">
+    <button class="btn" onclick="const f=document.getElementById('chat-in');f.placeholder='Colle ici le mail reçu, puis Entrée';f.focus()">Réponse reçue</button>
+    <button class="btn" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Entretien"}' hx-target="#chat" hx-swap="innerHTML">Entretien</button>
+    <button class="btn" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Refusé"}' hx-target="#chat" hx-swap="innerHTML">Refusé</button>
+    {% if c.offre and c.offre.lettre %}<a class="btn" href="/candidatures/offre/{{ c.offre.id }}/lettre" target="_blank">Lettre (PDF)</a>{% endif %}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div class="c10" style="background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="eye">Lettre et CV</div>
+      <span>{% if c.offre and c.offre.lettre %}Lettre gardée <span class="sub">· {{ c.offre.date_envoi[8:10] }}/{{ c.offre.date_envoi[5:7] }}</span>{% else %}<span class="sub">Lettre : pas dans Ultron</span>{% endif %}</span>
+      <span>CV actif <span class="sub">· le seul gardé</span></span></div>
+    <div class="c10" style="background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:14px"><div class="eye">Bloque ou pas</div>
+      {% if c.offre and (c.offre.colle or c.offre.bloque) %}
+      {% if c.offre.colle %}<span><b class="ok">✓</b>&nbsp; {{ c.offre.colle }}</span>{% endif %}{% if c.offre.bloque %}<span><b class="warn">!</b>&nbsp; {{ c.offre.bloque }}</span>{% endif %}
+      {% else %}<span class="sub">Pas d'analyse : candidature venue de l'Excel.</span>{% endif %}</div>
+  </div>
+  {% if c.excel %}<div class="meta">Source : Excel « Suivi de Candidatures », feuille {{ c.excel.feuille|default('?') }}{{ ', ligne ' ~ c.excel.ligne if c.excel.ligne }}</div>{% endif %}
+</div>
+<div class="col" style="gap:12px;border-left:1px solid var(--line);padding-left:28px">
+  <div class="eye"><span>Chat · {{ c.entreprise }}</span> <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb);color:var(--red-soft)">offre, CV, Excel et échanges chargés</span></div>
+  <div id="chat" class="col grow">{% set k = c.cle %}{% include "partials/cand_chat.html" %}</div>
+  <form class="field-wrap" style="flex:0 0 auto" hx-post="/candidatures/chat/{{ c.cle|urlencode }}" hx-target="#chat" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) this.reset()">
+    <label for="chat-in" class="sr">Message</label>
+    <textarea id="chat-in" name="message" rows="1" class="field" data-enter-submit required placeholder="Colle un mail reçu, demande un message LinkedIn…, puis Entrée" style="min-height:42px;padding:11px 14px"></textarea>
+  </form>
+</div>

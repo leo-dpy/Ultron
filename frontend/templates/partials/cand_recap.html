@@ -1,0 +1,16 @@
+<div class="modal-bg" data-esc-close onclick="if(event.target===this)this.remove()">
+<div role="dialog" aria-modal="true" aria-label="Récap avant l'Excel" class="card modal" style="gap:16px;padding:26px;box-shadow:var(--shadow)">
+  <div class="eye" style="color:var(--red-soft)">Récap à valider · une seule validation</div>
+  <h2 style="font:700 22px var(--fh)">{{ o.entreprise }} · {{ o.titre }}</h2>
+  <div style="display:flex;flex-direction:column;border:1px solid var(--line);font-size:14px">
+    {% for k, v in [('Excel · onglet', feuille), ('Entreprise · poste', o.entreprise ~ ' · ' ~ o.titre), ("Date d'envoi · statut", auj.strftime('%d/%m/%Y') ~ ' · Candidaté'),
+                     ('Relances (aussi au planning)', r1.strftime('%d/%m') ~ ' · ' ~ r2.strftime('%d/%m')), ("Lien de l'offre", 'enregistré' if o.url else '—')] %}
+    <div class="row between" style="padding:10px 14px;{{ 'background:var(--surf)' if loop.odd }}"><span class="sub">{{ k }}</span><b>{{ v }}</b></div>
+    {% endfor %}
+  </div>
+  <div class="sub" style="line-height:1.5">{% if ecriture %}Claude relit l'Excel juste avant, n'ajoute que cette ligne, puis la relit pour vérifier.
+    {% else %}L'écriture dans l'Excel est coupée tant que le test sur une copie (T3) n'est pas validé : Ultron enregistre la candidature et te donne la ligne à recopier.{% endif %}</div>
+  <div class="row" style="justify-content:flex-end;gap:10px"><button class="btn" onclick="this.closest('.modal-bg').remove()">Annuler</button>
+    <button class="btn btn-r" hx-post="/candidatures/offre/{{ o.id }}/envoye" hx-target="#toast" hx-swap="innerHTML">{{ "Valider et écrire dans l'Excel" if ecriture else 'Valider' }}</button></div>
+</div>
+</div>

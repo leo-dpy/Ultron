@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% import "partials/ui.html" as ui %}
+{% block title %}Ultron{% endblock %}
+{% block header_right %}
+  {% if pve.ok %}<span class="tag hide-m" style="padding:9px 14px;font-size:12px" title="Proxmox · {{ pve.heure }}"><span class="d" style="background:{{ 'var(--green)' if pve.valeur.en_ligne == pve.valeur.total else 'var(--amber)' }};box-shadow:0 0 8px {{ 'var(--green)' if pve.valeur.en_ligne == pve.valeur.total else 'var(--amber)' }}"></span>Homelab {{ pve.valeur.en_ligne }}/{{ pve.valeur.total }}</span>
+  {% else %}<span class="tag hide-m" style="padding:9px 14px;font-size:12px" title="{{ pve.erreur }}"><span class="d" style="background:var(--off)"></span>Homelab ?</span>{% endif %}
+  {% if meteo.ok %}<span class="tag" style="padding:9px 14px;font-size:12px" title="Open-Meteo · {{ meteo.heure }} · {{ meteo.valeur.ciel }}, vent {{ meteo.valeur.vent }} km/h">{{ meteo.valeur.ville }} · {{ meteo.valeur.temp }} °C</span>
+  {% else %}<span class="tag" style="padding:9px 14px;font-size:12px">Météo indisponible</span>{% endif %}
+{% endblock %}
+{% block main %}
+<main class="main" style="grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)">
+  <!-- Gauche -->
+  <div class="col" style="gap:18px">
+    <section class="card" style="flex:1 1 auto;overflow:hidden" id="relances" hx-get="/accueil/relances" hx-trigger="ultron-maj from:body" hx-swap="innerHTML">
+      {% include "partials/relances.html" %}
+    </section>
+    <section class="card" style="gap:6px;flex:0 0 auto" id="taches">
+      {% include "partials/taches.html" %}
+    </section>
+    <section class="card" style="flex:0 0 auto">
+      <h2 class="eye">Domotique <a href="/domotique">Ouvrir</a></h2>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+        {% for a in appareils.values() %}{% include "partials/tuile.html" %}{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <!-- Centre -->
+  <div class="col" style="gap:18px">
+    <section style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0 2px;text-align:center;flex:0 0 auto">
+      <div data-clock style="padding:4px 20px"><div style="font:700 88px/1 var(--fh);letter-spacing:.06em;font-variant-numeric:tabular-nums"><span class="hm">{{ '%02d:%02d'|format(maintenant.hour, maintenant.minute) }}</span><span class="s" style="font-size:42px;color:var(--red-tx);margin-left:4px">{{ '%02d'|format(maintenant.second) }}</span></div>
+        <div class="sub" style="margin-top:2px">{{ JOURS_L[maintenant.weekday()]|capitalize }} {{ maintenant.day }} {{ MOIS_L[maintenant.month - 1] }}</div></div>
+      <h1 style="font:700 26px/1.2 var(--fh)">{{ bonjour }} Léo. On regarde quoi&nbsp;?</h1>
+      <form class="ring c10" style="--rf:var(--card);width:100%;padding:16px 16px 12px 20px;display:flex;flex-direction:column;gap:12px;text-align:left;box-shadow:var(--shadow)"
+            hx-post="/demander" hx-target="#centre" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful){this.querySelector('textarea').value=''}">
+        <label for="ask" class="sr">Demander à Ultron</label>
+        <textarea id="ask" name="question" rows="2" data-enter-submit required placeholder="Analyse Lille – Marseille, rédige ma relance, pourquoi mon ETF a baissé…" style="background:none;border:0;outline:0;resize:none;color:var(--tx);font:500 16px/1.5 var(--fb)"></textarea>
+        <input type="hidden" name="page" value="accueil"><input type="hidden" name="cible" value="centre">
+        <div class="row between">
+          <div role="radiogroup" aria-label="Mode" class="row wrap" style="gap:6px">
+            {% for v, l in [('auto','Auto'),('candidatures','Candidatures'),('foot','Football'),('bourse','Bourse')] %}
+            <label class="tag pick" style="cursor:pointer;min-height:30px" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+              <input type="radio" name="mode" value="{{ v }}" class="sr" {{ 'checked' if loop.first }} onchange="this.closest('[role=radiogroup]').querySelectorAll('label').forEach(x=>x.setAttribute('aria-pressed', String(x.contains(this))))">{{ l }}</label>
+            {% endfor %}
+          </div>
+          <button class="btn btn-r" aria-label="Envoyer" style="padding:0 12px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </form>
+      <div class="row wrap" style="gap:8px;justify-content:center">
+        {% for e in ['Quelles relances je dois faire ?', 'Analyse le prochain match de Lille', 'Pourquoi mon ETF a bougé ?'] %}
+        <button class="btn" style="font-weight:600" hx-post="/demander" hx-vals='{"question": "{{ e }}", "mode": "auto", "page": "accueil", "cible": "centre"}' hx-target="#centre">{{ e }}</button>
+        {% endfor %}
+      </div>
+    </section>
+    <div id="centre" class="col grow" style="gap:18px">
+      {% include "partials/planning.html" %}
+    </div>
+  </div>
+
+  <!-- Droite -->
+  <div class="col" style="gap:18px">
+    <section class="card" style="flex:1 1 auto" id="foot-card">
+      {% include "partials/accueil_foot.html" %}
+    </section>
+    <a href="/bourse" class="card" style="gap:8px;color:var(--tx);flex:0 0 auto">
+      <h2 class="eye">ETF PEA Monde {{ ui.src(etf_j) }}</h2>
+      {% if etf_j.ok %}{% set v = etf_j.valeur.variation %}
+      <div class="row" style="gap:16px"><div style="flex:0 0 auto"><div class="num" style="font-size:32px">{{ etf_j.valeur.prix|fr }} €</div>
+        <div class="num" style="font-size:13px;margin-top:2px;color:{{ 'var(--green)' if v and v >= 0 else 'var(--red-soft)' }}">{{ '+' if v and v >= 0 }}{{ v|fr(1) }} % aujourd'hui</div></div>
+        {% if etf.ok %}{% set pth = sparkline(etf.valeur.points) %}
+        <svg viewBox="0 0 300 70" role="img" aria-label="Évolution sur un mois" style="flex:1;min-width:0;height:72px" preserveAspectRatio="none"><path d="{{ pth }}" fill="none" stroke="{{ 'var(--green)' if etf.valeur.variation and etf.valeur.variation >= 0 else 'var(--red-tx)' }}" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>{% endif %}
+      </div>
+      {% else %}{{ ui.indispo(etf_j) }}{% endif %}
+    </a>
+    <section class="card" style="gap:14px;flex:0 0 auto" id="homelab" hx-get="/accueil/homelab" hx-trigger="every 30s" hx-swap="innerHTML">
+      {% include "partials/homelab.html" %}
+    </section>
+  </div>
+</main>
+{% endblock %}

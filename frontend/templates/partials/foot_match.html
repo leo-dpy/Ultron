@@ -1,0 +1,40 @@
+{% import "partials/ui.html" as ui %}
+<div class="col" style="gap:16px">
+  <section class="card" style="gap:14px;flex:0 0 auto" id="entete" hx-get="/football/entete/{{ m.ligue }}/{{ m.id }}?jour={{ m.debut[:10] }}" hx-trigger="ultron-avis from:body" hx-swap="innerHTML">
+    {% include "partials/foot_entete.html" %}
+  </section>
+  <section class="card" id="avis" aria-live="polite" style="flex:1;min-height:0;gap:12px;{{ 'border-color:var(--amber-bg)' if avis }}">
+    {% include "partials/foot_avis.html" %}
+  </section>
+</div>
+<div class="col" style="gap:16px">
+  <section class="card" style="flex:0 0 auto;gap:12px">
+    <h2 class="eye">5 derniers matchs <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)"><span style="color:{{ m.dom.couleur }}">{{ m.dom.court }}</span> · <span style="color:{{ m.ext.couleur }}">{{ m.ext.court }}</span></span></h2>
+    {% set lignes = [('Buts marqués', sdom.bm, sext.bm, ''), ('Buts encaissés', sdom.be, sext.be, ''), ('Tirs / match', sdom.tirs, sext.tirs, ''), ('Tirs cadrés / match', sdom.cadres, sext.cadres, ''), ('Possession', sdom.poss, sext.poss, '%')] %}
+    {% for k, a, b, u in lignes %}
+      {% if a is not none and b is not none %}
+      <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:13px">
+        <b class="num">{{ a|fr(1 if a is float and a != a|int else 0) }}{{ ' ' ~ u if u }}</b>
+        <div><div class="sub" style="text-align:center;margin-bottom:5px">{{ k }}</div>
+          <div class="row" style="gap:3px;height:6px">{% set t = (a + b) or 1 %}<div style="flex:{{ (a or 0.01) }};height:6px;background:{{ m.dom.couleur }}"></div><div style="flex:{{ (b or 0.01) }};height:6px;background:{{ m.ext.couleur }}"></div></div></div>
+        <b class="num" style="text-align:right">{{ b|fr(1 if b is float and b != b|int else 0) }}{{ ' ' ~ u if u }}</b></div>
+      {% else %}
+      <div class="row between" style="font-size:13px;padding:4px 0"><span class="sub">{{ k }}</span><span class="tag amber">Indisponible · ESPN</span></div>
+      {% endif %}
+    {% endfor %}
+    <div class="row between" style="font-size:13px;padding:2px 0"><span class="sub">xG</span><span class="tag amber">Indisponible · Understat en maintenance</span></div>
+    {{ ui.src(sdom.source) }}
+  </section>
+  <section class="card" style="gap:10px;flex:0 0 auto">
+    <h2 class="eye">Style et absences</h2>
+    {% if avis and avis.style %}
+    <div class="row between" style="font-size:14px"><span class="sub">{{ m.dom.court }}</span><span style="text-align:right">{{ avis.style.dom }}</span></div>
+    <div class="row between" style="font-size:14px"><span class="sub">{{ m.ext.court }}</span><span style="text-align:right">{{ avis.style.ext }}</span></div>
+    {% else %}<div class="sub">Le style de jeu vient de l'analyse de Vision.</div>{% endif %}
+    <div class="row between" style="border-top:1px solid var(--line);padding-top:10px;font-size:14px;align-items:flex-start"><span class="sub">Absences</span>
+      <span class="warn" style="text-align:right;max-width:75%">{% if avis and avis.absences %}{{ avis.absences }}{% elif jours_avant > 3 %}Match dans {{ jours_avant }} jours, absences pas encore connues{% else %}Données dans l'avis de Vision{% endif %}</span></div>
+  </section>
+  <section class="card" style="flex:1 1 auto;min-height:190px;gap:10px;border-color:var(--amber-bg)" id="vision">
+    {% include "partials/foot_vision.html" %}
+  </section>
+</div>

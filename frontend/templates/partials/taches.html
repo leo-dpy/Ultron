@@ -1,0 +1,17 @@
+{% set reste = taches|rejectattr('faite')|list|length %}
+<h2 class="eye" style="margin-bottom:6px">Tâches <span class="row" style="gap:10px"><span class="num" style="letter-spacing:0">{{ reste }} à faire</span>{% if taches|selectattr('faite')|list %}<button class="lk" style="background:none;border:0;cursor:pointer;padding:0" hx-post="/taches/menage" hx-target="#taches" hx-swap="innerHTML">Vider les faites</button>{% endif %}</span></h2>
+<form class="field-wrap" style="margin:2px 0 6px" hx-post="/taches" hx-target="#taches" hx-swap="innerHTML">
+  <label for="nt" class="sr">Nouvelle tâche</label>
+  <input id="nt" name="libelle" class="field" placeholder="Ajouter une tâche, puis Entrée" autocomplete="off" required>
+</form>
+<div class="scroll" style="max-height:120px;display:flex;flex-direction:column;gap:2px">
+{% for t in taches %}
+  <div class="row" style="gap:4px;min-height:38px">
+    <button hx-post="/taches/{{ t.id }}/basculer" hx-target="#taches" hx-swap="innerHTML" aria-pressed="{{ 'true' if t.faite else 'false' }}" aria-label="Marquer comme faite" style="width:44px;height:40px;flex:0 0 44px;margin-left:-11px;background:none;border:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center">
+      <span class="ck {{ 'on' if t.faite }}">{% if t.faite %}<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>{% endif %}</span></button>
+    <span style="flex:1;font-size:14px;font-weight:600;{{ 'color:var(--tx3);text-decoration:line-through' if t.faite }}">{{ t.libelle }}</span>
+    {% if t.echeance %}<span class="tag amber">{{ t.echeance }}</span>{% endif %}
+  </div>
+{% else %}<div class="sub">Rien à faire. Ajoute une tâche ou demande à Ultron.</div>
+{% endfor %}
+</div>

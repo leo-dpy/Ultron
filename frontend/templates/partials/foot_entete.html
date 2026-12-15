@@ -1,0 +1,22 @@
+{% import "partials/ui.html" as ui %}
+<div class="row between"><span class="eye" style="color:var(--red-soft)">{{ m.ligue_nom }}</span><span class="sub">{{ m.statut if m.etat != 'pre' else '' }}</span></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;text-align:center">
+  {% for e, r, s in [(m.dom, rdom, sdom), (m.ext, rext, sext)] %}
+  {% if loop.index == 2 %}
+  <div>{% if m.etat == 'pre' %}<div class="num" style="font-size:30px">{{ m.debut[11:16] }}</div><div class="sub" style="margin-top:4px">{{ JOURS_C[m.debut[:10]|todate|attr('weekday')()] }} {{ m.debut[8:10]|int }} {{ MOIS[m.debut[5:7]|int - 1] }}</div>
+    {% else %}<div class="num" style="font-size:30px">{{ m.dom.score }} – {{ m.ext.score }}</div><div class="sub" style="margin-top:4px">{{ 'en cours' if m.etat == 'in' else 'terminé' }}</div>{% endif %}</div>
+  {% endif %}
+  <div class="col" style="align-items:center;gap:8px">
+    <span class="crest" style="--cc:{{ e.couleur }};width:58px;height:58px;flex-basis:58px;border-width:3px;font-size:14px">{% if e.logo %}<img src="{{ e.logo }}" alt="" style="width:42px;height:42px">{% else %}{{ e.abbr }}{% endif %}</span>
+    <b style="font:700 18px var(--fh)">{{ e.court }}</b>
+    <span class="row" style="gap:4px" title="5 derniers matchs, du plus ancien au plus récent">{% for f in s.forme %}<span class="d" style="width:9px;height:9px;background:{{ {'V':'var(--green)','N':'#6B7280','D':'var(--red-tx)'}[f] }}"></span>{% endfor %}</span>
+    <span class="sub">{% if r %}{{ r.rang }}{{ 'er' if r.rang == 1 else 'e' }} · {{ r.pts }} pts{% else %}&nbsp;{% endif %}</span>
+  </div>
+  {% endfor %}
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+  {% for lib, k in [(m.dom.court, 'dom'), ('Nul', 'nul'), (m.ext.court, 'ext')] %}
+  <div class="c8" style="background:var(--surf);padding:9px;text-align:center;display:flex;flex-direction:column;gap:3px"><span class="sub">{{ lib }}</span><b class="num" style="font-size:17px">{{ (avis.pct[k] ~ ' %') if avis else '—' }}</b></div>
+  {% endfor %}
+</div>
+<div class="sub" style="text-align:center;margin-top:-6px">{{ 'Estimation de Vision, pas une cote' if avis else 'Pas encore estimé : clique sur « Analyser avec Vision »' }}</div>
