@@ -31,6 +31,9 @@ def etat() -> Donnee:
                             "ok": c.get("status") == "running"} for c in cts), key=lambda x: x["id"])
         disques = [{"nom": s["storage"], "util": s.get("used", 0), "total": s.get("total", 0)}
                    for s in stock if s.get("active") and s.get("total")]
+        if any(d["nom"] == "local-lvm" for d in disques):          # « local » est sur le même SSD que local-lvm
+            disques = [d for d in disques if d["nom"] != "local"]
+        disques.sort(key=lambda d: (d["nom"] != "local-lvm", d["nom"]))   # Disque 1 = SSD, Disque 2 = HDD
         return {
             "cpu": round(st["cpu"] * 100), "coeurs": st.get("cpuinfo", {}).get("cpus"),
             "ram": [st["memory"]["used"], st["memory"]["total"]],

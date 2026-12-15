@@ -171,7 +171,7 @@ def ignorer_action(did: int, idx: int) -> HTMLResponse:
 
 
 # Pages
-from .pages import accueil, bourse, candidatures, domotique, football, reglages  # noqa: E402
+from .pages import accueil, bourse, candidatures, domotique, football  # noqa: E402
 
-for mod in (accueil, candidatures, football, domotique, bourse, reglages):
+for mod in (accueil, candidatures, football, domotique, bourse):
     app.include_router(mod.router)

@@ -138,6 +138,15 @@ def semaine_de_coupe(jour: date) -> bool:
 
 # --- Classement -------------------------------------------------------------
 
+def phase_de_ligue(ligue: str) -> bool:
+    """Coupe d'Europe : vrai tant qu'on est en phase de ligue (sinon le classement n'a plus d'intérêt)."""
+    if ligue not in COUPES:
+        return True
+    d = obtenir(f"espn:phase:{ligue}", 6 * 3600, "ESPN",
+                lambda: get_json(f"{SITE}/{ligue}/scoreboard")["leagues"][0]["season"]["type"]["name"])
+    return not d.ok or "league" in str(d.valeur).lower()
+
+
 def classement(ligue: str) -> Donnee:
     def charger() -> list[dict]:
         d = get_json(f"{V2}/{ligue}/standings")

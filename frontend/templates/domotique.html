@@ -6,7 +6,7 @@
 {% endblock %}
 {% block main %}
 <main class="main avec-barre" style="display:flex;flex-direction:column;justify-content:center;gap:28px;padding-bottom:190px">
-  {% if not configure %}<div class="sub warn" style="text-align:center">SwitchBot non configuré : colle le jeton et la clé dans Réglages (roue dentée en haut). Les boutons répondront « indisponible ».</div>{% endif %}
+  {% if not configure %}<div class="sub warn" style="text-align:center">SwitchBot non configuré : ajoute le jeton et la clé dans le .env du conteneur. Les boutons répondront « indisponible ».</div>{% endif %}
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
     {% for cle in ['led', 'ampoule'] %}{% set a = appareils[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
   </div>

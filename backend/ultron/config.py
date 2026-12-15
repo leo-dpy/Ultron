@@ -30,23 +30,8 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
 
-DATA_DIR = Path(os.environ.get("ULTRON_DATA", str(ROOT / "data")).strip())
-SECRETS = DATA_DIR / "secrets.env"          # liens et clés collés dans Réglages (600, hors Git)
-
-
-def lire_secrets() -> dict[str, str]:
-    out = {}
-    if SECRETS.is_file():
-        for line in SECRETS.read_text(encoding="utf-8").splitlines():
-            if "=" in line and not line.startswith("#"):
-                k, v = line.split("=", 1)
-                out[k.strip()] = v.strip()
-    return out
-
-
-os.environ.update({k: v for k, v in lire_secrets().items() if v})   # Réglages > .env
-
 TZ = ZoneInfo(env("ULTRON_TZ", "Europe/Paris"))
+DATA_DIR = Path(env("ULTRON_DATA", str(ROOT / "data")))
 DB_PATH = DATA_DIR / "ultron.db"
 CV_DIR = DATA_DIR / "profil"
 

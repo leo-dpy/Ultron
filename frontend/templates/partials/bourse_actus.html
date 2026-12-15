@@ -4,13 +4,13 @@
 {% if da and da.statut == 'en_cours' %}
 <div class="steps" hx-get="/bourse/actus" hx-trigger="load delay:1500ms" hx-target="#actus" hx-swap="innerHTML">
   {% for e in da.etapes %}<div class="step {{ 'live' if loop.last }}"><span class="d" style="{{ 'background:var(--violet);box-shadow:0 0 10px var(--violet)' if loop.last }}"></span>{{ e }}{{ '…' if loop.last }}</div>{% endfor %}</div>
-{% elif da and da.statut == 'erreur' %}<div class="warn" style="font-size:13px">Indisponible : {{ da.reponse }}</div>{% endif %}
-<div class="scroll" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;padding-right:4px">
+{% elif da and da.statut == 'erreur' and not actus %}<div class="warn" style="font-size:13px">Indisponible : {{ da.reponse }}</div>{% endif %}
+<div class="scroll" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;padding-right:4px">
   {% if actus %}
   {% for n in actus.liste %}
-  <details class="c10" style="background:var(--surf);padding:12px 16px">
+  <details class="c10" style="background:var(--surf);padding:10px 14px">
     <summary style="list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center">
-      <span><span style="display:block;font-weight:700;font-size:14px">{{ n.titre }}</span><span class="sub" style="display:block;margin-top:4px">{{ n.quand }}{{ ' · ' ~ n.source if n.source }} · effet sur ton ETF</span></span>
+      <span><span style="display:block;font-weight:700;font-size:13px;line-height:1.35">{{ n.titre }}</span><span class="sub" style="display:block;margin-top:3px;font-size:12px">{{ n.quand }}{{ ' · ' ~ n.source if n.source }} · effet sur ton ETF</span></span>
       <span class="tag {{ {'Fort':'red','Moyen':'amber'}.get(n.impact, '') }}">{{ n.impact }}</span></summary>
     <div style="font-size:13px;line-height:1.55;border-top:1px solid var(--track);padding-top:8px;margin-top:8px"><b style="color:var(--red-soft)">Pour ton ETF ·</b> {{ n.pour_etf }}
       {% if n.lien %} <a href="{{ n.lien }}" target="_blank" rel="noopener" class="info">lire</a>{% endif %}</div>

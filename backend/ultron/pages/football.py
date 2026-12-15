@@ -128,7 +128,9 @@ def page(request: Request, jour: str = "", comp: str = "", match: str = "", ligu
     if not sel and liste:
         sel = next((x for x in liste if x["etat"] != "post"), liste[0])
     avis_ids = {r["match_id"] for r in db.rows("SELECT match_id FROM avis")}
-    tableau = espn.classement(comp) if comp.startswith("uefa") else espn.places_europeennes(comp)
+    tableau = None
+    if espn.phase_de_ligue(comp):
+        tableau = espn.classement(comp) if comp.startswith("uefa") else espn.places_europeennes(comp)
     ctx = {"jours": _jours(auj), "jour": jour, "comps": [(c, espn.LIGUES.get(c, c)) for c in comps], "comp": comp,
            "liste": liste, "src": src, "tous": tous, "avis_ids": avis_ids, "tableau": tableau,
            "avis_pcts": {r["match_id"]: json.loads(r["contenu"]).get("pct") for r in db.rows("SELECT * FROM avis")}}

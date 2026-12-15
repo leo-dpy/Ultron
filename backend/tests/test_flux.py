@@ -218,17 +218,3 @@ def test_fusion_creneaux():
     assert len(out) == 2 and out[0]["debut"].endswith("09:00") and out[0]["fin"].endswith("18:00")
     assert out[0]["salle"] == "A12 · B3" and out[0]["cles"] == ["k0", "k1", "k2", "k3"]
 
-
-def test_reglages(c, monkeypatch):
-    from ultron import config
-    from ultron.pages import reglages
-    assert not reglages._local(type("R", (), {"client": type("C", (), {"host": "8.8.8.8"})()})())
-    monkeypatch.setattr(reglages, "_local", lambda r: True)
-    r = c.get("/reglages")
-    assert r.status_code == 200 and "Jeton SwitchBot" in r.text and "Importer" not in r.text
-    r = c.post("/reglages", data={"SWITCHBOT_TOKEN": "t-test", "SWITCHBOT_SECRET": ""})   # sans HX-Request : refusé
-    assert "Refusé" in r.text and config.SWITCHBOT_TOKEN != "t-test"
-    r = c.post("/reglages", data={"SWITCHBOT_TOKEN": "t-test", "SWITCHBOT_SECRET": ""}, headers={"HX-Request": "true"})
-    assert "Enregistré" in r.text and "t-test" not in r.text
-    assert config.SWITCHBOT_TOKEN == "t-test" and oct(config.SECRETS.stat().st_mode)[-3:] == "600"
-    assert config.lire_secrets() == {"SWITCHBOT_TOKEN": "t-test"}

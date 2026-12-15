@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
 from .. import db, demandes
@@ -30,7 +30,9 @@ def _foot_ctx(comp: str | None) -> dict:
     if not a_venir:
         ms, d = espn.matchs_periode([comp], auj, 14)
         a_venir = [m for m in ms if m["etat"] != "post" and m["suivi"]]
-    tableau = espn.places_europeennes(comp) if comp not in espn.COUPES else espn.classement(comp)
+    tableau = None
+    if espn.phase_de_ligue(comp):
+        tableau = espn.places_europeennes(comp) if comp not in espn.COUPES else espn.classement(comp)
     avis = {r["match_id"]: r for r in db.rows("SELECT match_id FROM avis")}
     return {"onglets": [(c, espn.COURT[c]) for c in onglets], "comp": comp, "matchs": a_venir[:3], "foot": d,
             "tableau": tableau, "avis_ids": avis}
@@ -50,7 +52,7 @@ def accueil(request: Request) -> HTMLResponse:
         request, "accueil.html", active="accueil", persona=None,
         bonjour="Bonjour" if 5 <= n.hour < 18 else "Bonsoir", maintenant=n,
         relances=demandes.a_relancer(), taches=db.rows("SELECT * FROM taches ORDER BY faite, id DESC"),
-        jours=jours, ecole=ec, n_offres=_offres_nouvelles(), origines={s: agenda.origine(s) for s in agenda.SOURCES})
+        jours=jours, ecole=ec, n_offres=_offres_nouvelles())
 
 
 @router.get("/accueil/entete", response_class=HTMLResponse)
@@ -72,14 +74,13 @@ def carte_domotique(request: Request) -> HTMLResponse:
 @router.get("/accueil/planning", response_class=HTMLResponse)
 def planning(request: Request) -> HTMLResponse:
     jours, ec = agenda.semaine(db.now_local().date())
-    return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, n_offres=_offres_nouvelles(),
-                           origines={s: agenda.origine(s) for s in agenda.SOURCES})
+    return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, n_offres=_offres_nouvelles())
 
 
 @router.get("/accueil/creneau", response_class=HTMLResponse)
 def creneau(request: Request, cle: str) -> HTMLResponse:
     auj = db.now_local().date()
-    c = {"nouveau": True} if cle == "nouveau" else agenda.creneau(cle, auj)
+    c = agenda.creneau(cle, auj)
     if not c:
         return planning(request)
     lundi = agenda.semaine_affichee(auj)
@@ -107,14 +108,7 @@ def creneau_enregistrer(request: Request, cle: str = Form(...), note: str = Form
         db.run("INSERT OR REPLACE INTO notes_cours (cle, note) VALUES (?,?)", cle, note)
     jours, ec = agenda.semaine(db.now_local().date())
     return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, flash=flash,
-                           n_offres=_offres_nouvelles(), origines={s: agenda.origine(s) for s in agenda.SOURCES})
-
-
-@router.post("/accueil/evenement", response_class=HTMLResponse)
-def evenement_ajouter(request: Request, titre: str = Form(...), jour: str = Form(...), heure: str = Form(...),
-                      note: str = Form("")) -> HTMLResponse:
-    db.run("INSERT INTO evenements (titre, debut, note) VALUES (?,?,?)", titre.strip()[:120], f"{jour}T{heure}", note.strip())
-    return planning(request)
+                           n_offres=_offres_nouvelles())
 
 
 # --- Tâches -------------------------------------------------------------------
@@ -162,18 +156,3 @@ def carte_relances(request: Request) -> HTMLResponse:
 @router.get("/accueil/homelab", response_class=HTMLResponse)
 def carte_homelab(request: Request) -> HTMLResponse:
     return _web().fragment(request, "partials/homelab.html", pve=proxmox.etat())
-
-
-@router.post("/accueil/agenda/import", response_class=HTMLResponse)
-async def agenda_import(request: Request, source: str = Form(...), fichier: UploadFile = File(...)) -> HTMLResponse:
-    contenu = await fichier.read()
-    try:
-        if len(contenu) > 5 * 1024 * 1024:
-            raise ValueError("fichier trop lourd (5 Mo max)")
-        n = agenda.importer(source, contenu)
-        flash = f"{n} événements importés ({'école' if source == 'ecole' else 'Google'})"
-    except ValueError as e:
-        flash = f"Import refusé : {e}"
-    jours, ec = agenda.semaine(db.now_local().date())
-    return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, flash=flash, n_offres=_offres_nouvelles(),
-                           origines={s: agenda.origine(s) for s in agenda.SOURCES})

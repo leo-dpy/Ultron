@@ -13,14 +13,13 @@
 <main class="main" style="grid-template-rows:auto minmax(0,1fr);grid-template-columns:360px minmax(0,1fr) minmax(0,1fr);gap:16px 20px">
   <nav class="row scroll" style="grid-column:1 / -1;gap:6px;flex-wrap:nowrap;overflow-x:auto" aria-label="Jours et compétitions">
     {% set q = '&tous=1' if tous else '' %}
-    <a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if not jour else 'false' }}" href="/football?comp={{ comp }}{{ q }}">7 jours</a>
-    {% for v, l in jours %}<a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if jour == v else 'false' }}" href="/football?comp={{ comp }}&jour={{ v }}{{ q }}">{{ l }}</a>{% endfor %}
+    {% for v, l in jours %}<a class="tag pick c6" style="min-height:36px;padding:0 13px;font-size:12px" aria-pressed="{{ 'true' if jour == v else 'false' }}" href="/football?comp={{ comp }}{{ '' if jour == v else '&jour=' ~ v }}{{ q }}" title="{{ 'Revenir aux 7 jours' if jour == v else '' }}">{{ l }}</a>{% endfor %}
     <span style="width:1px;height:24px;background:var(--ring);margin:0 6px;flex:0 0 1px"></span>
     {% for c, l in comps %}<a class="c6" style="display:inline-flex;align-items:center;min-height:36px;padding:0 13px;font:700 12px var(--fb);white-space:nowrap;{{ 'background:var(--red);color:#fff' if c == comp else 'background:var(--surf);color:var(--silver)' }}" href="/football?comp={{ c }}{{ '&jour=' ~ jour if jour }}{{ q }}">{{ l }}</a>{% endfor %}
   </nav>
 
   <div class="col" style="gap:12px">
-    <div class="scroll col" style="flex:1 1 auto;min-height:0;gap:10px;padding-right:4px">
+    <div class="scroll col" style="flex:0 1 auto;min-height:0;{{ 'max-height:68%;' if tableau }}gap:10px;padding-right:4px">
       {% for x in liste %}
       {% set on = m is defined and m and x.id == m.id %}
       <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}" class="card" style="gap:8px;padding:12px 14px;color:var(--tx);flex:0 0 auto;{{ 'border-color:var(--red)' if on }}">
@@ -35,7 +34,8 @@
       <div class="sub" style="padding:12px 4px;line-height:1.5">{% if src.ok or not src.erreur %}Aucun match {{ 'de tes équipes ' if not tous }}dans cette compétition {{ 'ce jour-là' if jour else 'sur 7 jours' }}.{% else %}Matchs indisponibles (ESPN ne répond pas).{% endif %}</div>
       {% endfor %}
     </div>
-    <section class="card" style="flex:0 1 auto;max-height:34%;min-height:120px;gap:6px;padding:12px 14px">
+    {% if tableau %}
+    <section class="card" style="flex:1 1 0;min-height:120px;gap:6px;padding:12px 14px">
       <h2 class="eye">{{ 'Phase de ligue' if comp.startswith('uefa') else 'Classement' }} <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)">{{ 'complète' if comp.startswith('uefa') else 'places européennes' }}</span></h2>
       <div class="scroll col" style="flex:1;gap:2px;padding-right:4px">
         {% if tableau.ok %}{% for r in tableau.valeur %}
@@ -47,6 +47,7 @@
         {% else %}{{ ui.indispo(tableau) }}{% endif %}
       </div>
     </section>
+    {% endif %}
   </div>
 
   <div id="match-zone" style="grid-column:2 / 4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;min-height:0">

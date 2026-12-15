@@ -113,22 +113,6 @@ def _lire(source: str, debut: date, fin: date) -> Donnee:
     return d
 
 
-def importer(source: str, contenu: bytes) -> int:
-    """Enregistre un .ics importé ; renvoie le nombre d'événements. Lève ValueError si illisible."""
-    if source not in SOURCES:
-        raise ValueError("calendrier inconnu")
-    try:
-        cal = icalendar.Calendar.from_ical(contenu)
-    except Exception as e:  # noqa: BLE001
-        raise ValueError("fichier .ics illisible") from e
-    n = sum(1 for c in cal.walk("VEVENT"))
-    if not n:
-        raise ValueError("aucun événement dans ce fichier")
-    fichier(source).write_bytes(contenu)
-    db.run("DELETE FROM cache WHERE cle LIKE ?", f"ical:%{source}:%")
-    return n
-
-
 def semaine(auj: date) -> tuple[list[dict], Donnee]:
     """5 jours (lun→ven) avec les créneaux école + perso et leurs notes."""
     lundi = semaine_affichee(auj)

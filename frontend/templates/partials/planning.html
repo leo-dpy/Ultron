@@ -18,9 +18,7 @@
     </div>
     {% endfor %}
   </div>
-  {% set o = origines|default({}) %}
-  {% if flash %}<div style="font-size:13px" class="{{ 'warn' if 'refusé' in flash else 'ok' }}">{{ '' if 'refusé' in flash else '✓ ' }}{{ flash }}</div>
-  {% elif o.ecole != 'lien' or o.google != 'lien' %}<div class="meta">{% if o.ecole != 'lien' %}École : {{ 'fichier figé, abonnement à configurer' if o.ecole == 'fichier' else 'non configurée' }}{% endif %}{% if o.ecole != 'lien' and o.google != 'lien' %} · {% endif %}{% if o.google != 'lien' %}Google : {{ 'fichier figé, abonnement à configurer' if o.google == 'fichier' else 'non configuré' }}{% endif %}</div>{% endif %}
+  {% if flash %}<div style="font-size:13px" class="{{ 'warn' if 'refusé' in flash else 'ok' }}">{{ '' if 'refusé' in flash else '✓ ' }}{{ flash }}</div>{% endif %}
 </section>
 <a href="/candidatures" class="card" style="flex-direction:row;align-items:center;gap:16px;color:var(--tx);padding:16px 20px;flex:0 0 auto">
   <span class="c6" style="width:42px;height:42px;flex:0 0 42px;background:var(--red-bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--red-tx)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M12 11v5M9.5 13.5h5"/></svg></span>
