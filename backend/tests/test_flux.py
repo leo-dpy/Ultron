@@ -218,3 +218,22 @@ def test_fusion_creneaux():
     assert len(out) == 2 and out[0]["debut"].endswith("09:00") and out[0]["fin"].endswith("18:00")
     assert out[0]["salle"] == "A12 · B3" and out[0]["cles"] == ["k0", "k1", "k2", "k3"]
 
+
+
+def test_offres_lba(c, monkeypatch):
+    from ultron.collectors import Donnee, lba
+    from ultron.pages import candidatures as cand
+    j = {"identifier": {"id": "x1"}, "apply": {"url": "https://lba.example/x1"}, "offer": {"title": "Alternance Analyste SOC",
+         "description": "<p>SOC N1</p>", "publication": {"creation": "2026-12-10T00:00:00Z"}},
+         "workplace": {"name": "CyberNord", "location": {"address": "Lille"}}, "contract": {"start": "2027-09-01"}}
+    o = lba._offre(j)
+    assert o["entreprise"] == "CyberNord" and lba.pertinente(o) and o["description"] == "SOC N1"
+    assert not lba.pertinente(dict(o, titre="Alternance commercial terrain"))
+    monkeypatch.setenv("OFFRES_API_KEY", "k")
+    monkeypatch.setattr(lba, "recherche", lambda: Donnee([o], "La bonne alternance", "2026-12-15T23:40", True))
+    did = cand.lancer_recherche()
+    d = attendre(did)
+    assert d["statut"] == "fini"
+    monkeypatch.setattr(lba, "recherche", lambda: Donnee([], "La bonne alternance", "2026-12-15T23:40", True))
+    did = cand.lancer_recherche()
+    assert "Aucune nouvelle offre" in demandes.lire(did)["reponse"]

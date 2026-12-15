@@ -278,9 +278,55 @@ CV :
 {cv}"""
 
 
+PROMPT_TRI = """Voici des offres d'alternance autour de Lille (API officielle La bonne alternance, {heure}), déjà filtrées
+sur les métiers informatiques. Léo est étudiant en cybersécurité (Ynov B2). Compare chaque offre à son CV.
+Garde seulement celles qui ont un vrai rapport avec la cybersécurité, le réseau, les systèmes ou le support IT (au plus 8).
+N'invente rien : uniquement ce qui est écrit dans l'offre et le CV.
+Réponds UNIQUEMENT par un bloc ```json : liste de
+{{"i":numéro,"correspondance":0-100,"colle":"ce qui colle (court)","bloque":"ce qui bloque (court)","resume":"2 phrases"}}
+Offres :
+{offres}
+CV :
+{cv}"""
+
+
 def lancer_recherche() -> int:
+    """Offres du jour : API La bonne alternance (sans quota), puis tri par Claude (une demande).
+    Sans clé API : ancienne recherche web par Claude."""
+    from ..collectors import lba
     deja = sorted({c["entreprise"] for c in mes_candidatures()} |
                   {o["entreprise"] for o in db.rows("SELECT entreprise FROM offres") if o["entreprise"]})
+    if lba.configure():
+        d = lba.recherche()
+        connus = {r["url"] for r in db.rows("SELECT url FROM offres")}
+        deja_n = {lba._norm(e) for e in deja}
+        cands = [o for o in (d.valeur or []) if o["url"] not in connus and lba._norm(o["entreprise"]) not in deja_n][:25]
+        if not d.ok:
+            return demandes.creer_local("candidatures", "recherche", "Chercher des offres",
+                                        f"La bonne alternance indisponible : {d.erreur}", erreur=True)
+        if not cands:
+            return demandes.creer_local("candidatures", "recherche", "Chercher des offres",
+                                        f"Aucune nouvelle offre pertinente sur La bonne alternance ({d.heure}).")
+
+        async def apres_tri(did: int, res: claude.Resultat) -> None:
+            val = claude.premier_json(res.texte)
+            lst = val if isinstance(val, list) else []
+            n = 0
+            for t in lst:
+                try:
+                    o = cands[int(t.get("i")) - 1]
+                except (TypeError, ValueError, IndexError, AttributeError):
+                    continue
+                actions.ajouter_offre(dict(o, correspondance=t.get("correspondance"), colle=t.get("colle", ""),
+                                           bloque=t.get("bloque", ""), resume=t.get("resume", "")), "lba")
+                n += 1
+            db.run("UPDATE demandes SET reponse=? WHERE id=?",
+                   f"{n} offre(s) sur {len(cands)} gardée(s) (La bonne alternance, {d.heure}).", did)
+
+        offres = "\n".join(f"{k}. {o['titre']} · {o['entreprise']} · {o['lieu']} · début {o['debut'] or '?'} · {o['description'][:500]}"
+                           for k, o in enumerate(cands, 1))
+        prompt = PROMPT_TRI.format(heure=d.heure, offres=offres, cv=cv_texte()[:5000] or "(CV absent)")
+        return demandes.creer("candidatures", "recherche", "Trier les offres du jour", prompt, apres_tri)
 
     async def apres(did: int, res: claude.Resultat) -> None:
         val = claude.premier_json(res.texte)

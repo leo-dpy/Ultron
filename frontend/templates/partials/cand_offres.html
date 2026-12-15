@@ -7,7 +7,7 @@
     <div class="row wrap" style="gap:6px">
       {% if o.type %}<span class="tag" style="background:var(--card)">{{ o.type }}</span>{% endif %}
       {% if o.correspondance is not none %}<span class="tag {{ 'green' if o.correspondance >= 75 else 'amber' }}">{{ o.correspondance }} %</span>{% endif %}
-      {% if o.source == 'manuel' %}<span class="tag red">Ajoutée par toi</span>{% endif %}
+      {% if o.source == 'manuel' %}<span class="tag red">Ajoutée par toi</span>{% elif o.source == 'lba' %}<span class="tag blue">La bonne alternance</span>{% endif %}
       {% if o.statut == 'en_cours' %}<span class="tag amber">En cours</span>{% endif %}
     </div>
     <h3 style="font:700 16px/1.3 var(--fb)">{{ o.titre }}</h3>

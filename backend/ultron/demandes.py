@@ -77,6 +77,13 @@ def creer(mode: str, page: str, question: str, prompt: str,
     return did
 
 
+def creer_local(mode: str, page: str, question: str, reponse: str, erreur: bool = False) -> int:
+    """Demande déjà terminée sans appel à Claude (ex. rien à trier) : même affichage que les autres."""
+    return db.run("INSERT INTO demandes (mode, page, question, etapes, statut, reponse, duree_ms, fini_le) "
+                  "VALUES (?,?,?,?,?,?,?,?)", mode, page, question, json.dumps([], ensure_ascii=False),
+                  "erreur" if erreur else "fini", reponse, 0, db.now_iso())
+
+
 BOUCLE: asyncio.AbstractEventLoop | None = None
 
 
