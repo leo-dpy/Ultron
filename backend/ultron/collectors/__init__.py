@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -27,11 +28,34 @@ class Donnee:
         return self.recupere_le[11:16] if self.recupere_le else ""
 
 
+_EN_COURS: set[str] = set()
+_VERROU = threading.Lock()
+
+
+def _rafraichir(cle: str, ttl: float, charger: Callable[[], Any]) -> None:
+    try:
+        db.cache_put(cle, charger(), ttl)
+    except Exception as e:  # noqa: BLE001
+        log.warning("%s : rafraîchissement raté : %s", cle, e)
+    finally:
+        with _VERROU:
+            _EN_COURS.discard(cle)
+
+
 def obtenir(cle: str, ttl: float, source: str, charger: Callable[[], Any]) -> Donnee:
-    """Cache SQLite : valeur fraîche, sinon appel API, sinon dernière valeur connue."""
+    """Cache SQLite : valeur fraîche ; sinon la dernière valeur tout de suite (et mise à jour en fond) ;
+    sinon appel API ; sinon « indisponible ». La page n'attend donc presque jamais une API."""
     c = db.cache_get(cle)
     if c:
         return Donnee(c[0], source, c[1], True)
+    vieux = db.cache_stale(cle)
+    if vieux:
+        with _VERROU:
+            lancer = cle not in _EN_COURS
+            _EN_COURS.add(cle)
+        if lancer:
+            threading.Thread(target=_rafraichir, args=(cle, ttl, charger), daemon=True).start()
+        return Donnee(vieux[0], source, vieux[1], True)
     try:
         val = charger()
         quand = db.cache_put(cle, val, ttl)

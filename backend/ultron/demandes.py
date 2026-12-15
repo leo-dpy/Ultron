@@ -65,7 +65,7 @@ def creer(mode: str, page: str, question: str, prompt: str,
           apres: Callable[[int, claude.Resultat], Awaitable[None]] | None = None) -> int:
     did = db.run("INSERT INTO demandes (mode, page, question, etapes) VALUES (?,?,?,?)",
                  mode, page, question, json.dumps(["Lecture de ta demande"], ensure_ascii=False))
-    coro = _executer(did, mode, prompt, apres)
+    coro = _executer(did, mode, prompt, apres, claude.modele_pour(page))
     try:
         t = asyncio.get_running_loop().create_task(coro)
         _TACHES.add(t)
@@ -93,7 +93,7 @@ def memoriser_boucle() -> None:
 
 
 async def _executer(did: int, mode: str, prompt: str,
-                    apres: Callable[[int, claude.Resultat], Awaitable[None]] | None) -> None:
+                    apres: Callable[[int, claude.Resultat], Awaitable[None]] | None, modele: str = "") -> None:
     async def etape(e: str) -> None:
         r = db.row("SELECT etapes FROM demandes WHERE id=?", did)
         et = json.loads(r["etapes"]) if r else []
@@ -101,7 +101,7 @@ async def _executer(did: int, mode: str, prompt: str,
         db.run("UPDATE demandes SET etapes=? WHERE id=?", json.dumps(et, ensure_ascii=False), did)
 
     try:
-        res = await claude.lancer(mode, prompt, etape)
+        res = await claude.lancer(mode, prompt, etape, modele)
     except Exception as e:  # noqa: BLE001
         log.exception("demande %s", did)
         res = claude.Resultat(erreur=f"Erreur interne : {e}")
@@ -121,6 +121,7 @@ def lire(did: int) -> dict | None:
         return None
     d["etapes"] = json.loads(d["etapes"] or "[]")
     d["persona"] = PERSONAS.get(d["mode"], "ULTRON")
+    d["modele"] = claude.modele_pour(d["page"] or "")
     texte, actions, brouillons = decouper(d["reponse"] or "") if d["statut"] == "fini" else ("", [], [])
     d["texte"], d["actions"], d["brouillons"] = texte, actions, brouillons
     d["faites"] = json.loads(db.reglage(f"actions:{did}", "[]"))

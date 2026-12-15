@@ -1,4 +1,4 @@
-"""Préchauffe le cache des données lentes (ESPN) en tâche de fond : la page Football s'ouvre sans attendre l'API."""
+"""Préchauffe le cache des API (ESPN, Yahoo, météo, agendas) en tâche de fond : les pages s'ouvrent sans attendre."""
 from __future__ import annotations
 
 import asyncio
@@ -25,11 +25,22 @@ def foot() -> None:
                 football._equipe_stats(m["ligue"], eq)
 
 
+def reste() -> None:
+    """Bourse (toutes les périodes + actus), météo et planning : déjà en cache quand Léo ouvre une page."""
+    from .collectors import agenda, bourse, meteo
+    for p in ("1J", "1S", "1M", "6M", "1A"):
+        bourse.cours(p)
+    bourse.actus()
+    meteo.meteo()
+    agenda.semaine(db.now_local().date())
+
+
 async def boucle() -> None:
     await asyncio.sleep(5)
     while True:
-        try:
-            await asyncio.to_thread(foot)
-        except Exception:  # noqa: BLE001
-            log.exception("préchauffage foot")
+        for nom, fn in (("foot", foot), ("reste", reste)):
+            try:
+                await asyncio.to_thread(fn)
+            except Exception:  # noqa: BLE001
+                log.exception("préchauffage %s", nom)
         await asyncio.sleep(PERIODE)

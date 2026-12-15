@@ -69,22 +69,34 @@ def libelle_outil(nom: str, entree: dict) -> str:
     return "Outil : " + nom.split("__")[-1]
 
 
-def commande(mode: Mode, prompt: str) -> list[str]:
+LEGERES = ("excel", "offre", "recherche", "bourse:")     # extraire, trier, résumer : Haiku suffit
+
+
+def modele_pour(page: str) -> str:
+    """Haiku pour les tâches simples (peu de quota), Sonnet pour analyser et rédiger. Jamais Opus."""
+    if page.startswith(LEGERES) and not page.startswith("excel_ecrire"):
+        return config.env("ULTRON_MODELE_LEGER", "haiku")
+    return config.env("ULTRON_MODELE", "sonnet")
+
+
+def commande(mode: Mode, prompt: str, modele: str = "") -> list[str]:
     cmd = [config.CLAUDE_BIN, "-p", prompt, "--output-format", "stream-json", "--verbose"]
+    if modele:
+        cmd += ["--model", modele]
     if mode.outils:
         cmd += ["--allowedTools", *mode.outils]
     return cmd
 
 
 async def lancer(mode_cle: str, prompt: str,
-                 sur_etape: Callable[[str], Awaitable[None]] | None = None) -> Resultat:
+                 sur_etape: Callable[[str], Awaitable[None]] | None = None, modele: str = "") -> Resultat:
     mode = MODES[mode_cle]
     res = Resultat()
     envi = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     async with _SEM:
         try:
             proc = await asyncio.create_subprocess_exec(
-                *commande(mode, prompt),
+                *commande(mode, prompt, modele),
                 cwd=str(config.MODES_DIR / mode.cle), env=envi,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,

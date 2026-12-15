@@ -237,3 +237,17 @@ def test_offres_lba(c, monkeypatch):
     monkeypatch.setattr(lba, "recherche", lambda: Donnee([], "La bonne alternance", "2026-12-15T23:40", True))
     did = cand.lancer_recherche()
     assert "Aucune nouvelle offre" in demandes.lire(did)["reponse"]
+
+
+def test_modeles_et_cache_sans_attente():
+    from ultron import claude
+    from ultron.collectors import obtenir
+    assert claude.modele_pour("recherche") == "haiku" and claude.modele_pour("bourse:actus") == "haiku"
+    assert claude.modele_pour("avis:1") == "sonnet" and claude.modele_pour("excel_ecrire:3") == "sonnet"
+    assert "--model" in claude.commande(claude.MODES["accueil"], "x", "haiku")
+    db.cache_put("t:swr", [1], -1)                      # déjà périmé
+    appels = []
+    d = obtenir("t:swr", 60, "Test", lambda: appels.append(1) or [2])
+    assert d.ok and d.valeur == [1]                     # rendu tout de suite, mise à jour en fond
+    time.sleep(0.3)
+    assert appels and db.cache_get("t:swr")[0] == [2]

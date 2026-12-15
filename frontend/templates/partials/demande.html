@@ -21,7 +21,7 @@
       <div><button class="btn btn-s" data-copy="br-{{ d.id }}-{{ loop.index }}">Copier</button> <span class="meta">Ultron n'envoie rien : tu l'envoies toi-même.</span></div>
     {% endfor %}
     {% for a in d.actions %}{% include "partials/action.html" %}{% endfor %}
-    <div class="meta">{% if d.duree_ms %}claude -p · {{ (d.duree_ms / 1000)|round|int }} s · {% endif %}{{ d.fini_le[11:16] }}</div>
+    <div class="meta">{% if d.duree_ms %}Claude {{ d.modele|capitalize }} · {{ (d.duree_ms / 1000)|round|int }} s · {% endif %}{{ d.fini_le[11:16] }}</div>
     {% endif %}
   </div>
   {% if essais %}<div class="row scroll" style="gap:6px;flex-wrap:nowrap;overflow-x:auto;border-top:1px solid var(--ring);padding-top:10px">
