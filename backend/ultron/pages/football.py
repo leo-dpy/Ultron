@@ -152,7 +152,6 @@ Match : {dom} (domicile) – {ext}, {comp}, coup d'envoi {debut} (heure de Paris
 Données déjà lues par Ultron (ESPN, {heure}) :
 {donnees}
 Applique la règle des absences de ton CLAUDE.md (recherche web seulement si le match est dans 3 jours ou moins).
-Pas de xG (source indisponible) : dis-le si ça limite l'analyse.
 Réponds UNIQUEMENT par un bloc ```json :
 {{"pct":{{"dom":0,"nul":0,"ext":0}},"confiance":"faible|moyenne|haute","resume":"2 phrases",
  "raisons":[{{"cote":"dom|ext|incertain","texte":"..."}}],

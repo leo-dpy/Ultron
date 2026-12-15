@@ -20,10 +20,10 @@
   </nav>
 
   <div class="col" style="gap:12px">
-    <div class="scroll col" style="flex:0 1 auto;max-height:55%;gap:12px;padding-right:4px">
+    <div class="scroll col" style="flex:1 1 auto;min-height:0;gap:10px;padding-right:4px">
       {% for x in liste %}
       {% set on = m is defined and m and x.id == m.id %}
-      <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}" class="card" style="gap:10px;padding:16px;color:var(--tx);flex:0 0 auto;{{ 'border-color:var(--red)' if on }}">
+      <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}" class="card" style="gap:8px;padding:12px 14px;color:var(--tx);flex:0 0 auto;{{ 'border-color:var(--red)' if on }}">
         <span class="row between"><span class="eye" style="color:var(--red-soft)">{{ x.ligue_nom }}</span><span class="num sub">{% if x.etat == 'in' %}<span class="bad">● {{ x.statut }}</span>{% else %}{{ JOURS_C[x.debut[:10]|todate|attr('weekday')()] }} {{ x.debut[11:16] }}{% endif %}</span></span>
         <span class="row" style="font-weight:700;font-size:14px">{{ ui.crest(x.dom) }}{{ x.dom.court }}<span style="flex:1"></span>
           {% if x.etat != 'pre' %}<span class="num">{{ x.dom.score }} – {{ x.ext.score }}</span>
@@ -35,11 +35,11 @@
       <div class="sub" style="padding:12px 4px;line-height:1.5">{% if src.ok or not src.erreur %}Aucun match {{ 'de tes équipes ' if not tous }}dans cette compétition {{ 'ce jour-là' if jour else 'sur 7 jours' }}.{% else %}Matchs indisponibles (ESPN ne répond pas).{% endif %}</div>
       {% endfor %}
     </div>
-    <section class="card" style="flex:1 1 auto;min-height:150px;gap:8px;padding:16px 18px">
+    <section class="card" style="flex:0 1 auto;max-height:34%;min-height:120px;gap:6px;padding:12px 14px">
       <h2 class="eye">{{ 'Phase de ligue' if comp.startswith('uefa') else 'Classement' }} <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)">{{ 'complète' if comp.startswith('uefa') else 'places européennes' }}</span></h2>
       <div class="scroll col" style="flex:1;gap:2px;padding-right:4px">
         {% if tableau.ok %}{% for r in tableau.valeur %}
-        <div class="row c5" style="gap:10px;font-size:13px;padding:5px 8px;flex:0 0 auto;{{ 'background:var(--surf);color:var(--tx)' if r.suivi else 'color:var(--tx2)' }}">
+        <div class="row c5" style="gap:8px;font-size:12px;padding:3px 6px;flex:0 0 auto;{{ 'background:var(--surf);color:var(--tx)' if r.suivi else 'color:var(--tx2)' }}">
           <span class="num" style="width:20px;color:var(--tx2)">{{ r.rang }}</span><span style="flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.court }}</span>
           {% if r.zone %}{% set z = {'LDC':'blue','Europa':'amber','Conf.':'green','8es':'blue','Barrages':'amber','Relég.':'red'}[r.zone] %}<span class="tag {{ z }}" style="font-size:10px;padding:3px 6px">{{ r.zone }}</span>{% endif %}
           <span class="num" style="width:30px;text-align:right">{{ r.pts }}</span></div>

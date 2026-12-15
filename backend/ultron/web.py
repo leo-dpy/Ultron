@@ -78,8 +78,9 @@ async def _demarrage() -> None:
     demandes.memoriser_boucle()
     db.init()
     if config.env("ULTRON_AUTO", "1") == "1":
-        from . import planificateur
+        from . import planificateur, prechauffage
         demandes._TACHES.add(asyncio.get_running_loop().create_task(planificateur.boucle()))
+        demandes._TACHES.add(asyncio.get_running_loop().create_task(prechauffage.boucle()))
     # Demandes coupées par un redémarrage : on les marque en erreur
     db.run("UPDATE demandes SET statut='erreur', reponse='interrompue (redémarrage du serveur)' WHERE statut='en_cours'")
     # Migrations légères (colonnes ajoutées après coup)
@@ -170,7 +171,7 @@ def ignorer_action(did: int, idx: int) -> HTMLResponse:
 
 
 # Pages
-from .pages import accueil, bourse, candidatures, domotique, football  # noqa: E402
+from .pages import accueil, bourse, candidatures, domotique, football, reglages  # noqa: E402
 
-for mod in (accueil, candidatures, football, domotique, bourse):
+for mod in (accueil, candidatures, football, domotique, bourse, reglages):
     app.include_router(mod.router)

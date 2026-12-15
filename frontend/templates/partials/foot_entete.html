@@ -7,7 +7,7 @@
     {% else %}<div class="num" style="font-size:30px">{{ m.dom.score }} – {{ m.ext.score }}</div><div class="sub" style="margin-top:4px">{{ 'en cours' if m.etat == 'in' else 'terminé' }}</div>{% endif %}</div>
   {% endif %}
   <div class="col" style="align-items:center;gap:8px">
-    <span class="crest" style="--cc:{{ e.couleur }};width:58px;height:58px;flex-basis:58px;border-width:3px;font-size:14px">{% if e.logo %}<img src="{{ e.logo }}" alt="" style="width:42px;height:42px">{% else %}{{ e.abbr }}{% endif %}</span>
+    <span class="crest" style="--cc:{{ e.couleur }};width:58px;height:58px;flex-basis:58px;border-width:3px;font-size:14px">{% if e.logo %}<img src="{{ e.logo }}" alt="" style="width:58px;height:58px">{% else %}{{ e.abbr }}{% endif %}</span>
     <b style="font:700 18px var(--fh)">{{ e.court }}</b>
     <span class="row" style="gap:4px" title="5 derniers matchs, du plus ancien au plus récent">{% for f in s.forme %}<span class="d" style="width:9px;height:9px;background:{{ {'V':'var(--green)','N':'#6B7280','D':'var(--red-tx)'}[f] }}"></span>{% endfor %}</span>
     <span class="sub">{% if r %}{{ r.rang }}{{ 'er' if r.rang == 1 else 'e' }} · {{ r.pts }} pts{% else %}&nbsp;{% endif %}</span>

@@ -101,7 +101,7 @@ def matchs(ligue: str, jour: date) -> Donnee:
     """Matchs d'une ligue pour UN jour (ESPN refuse les plages de dates)."""
     cle = f"espn:sb:{ligue}:{jour:%Y%m%d}"
     auj = datetime.now(config.TZ).date()
-    ttl = 60 if jour == auj else 1800 if jour > auj else 6 * 3600
+    ttl = 300 if jour == auj else 1800 if jour > auj else 6 * 3600
     url = f"{SITE}/{ligue}/scoreboard?dates={jour:%Y%m%d}"
     return obtenir(cle, ttl, "ESPN", lambda: [_match(e, ligue) for e in _evenements(url)])
 

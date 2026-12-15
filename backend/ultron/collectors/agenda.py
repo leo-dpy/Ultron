@@ -65,7 +65,7 @@ def _evenement(ev, source: str) -> dict | None:
     if titre.lower().startswith("annulation") or uid.startswith("COURSANNULE"):
         return None
     c = _champs(str(ev.get("DESCRIPTION", "")))
-    detail = []
+    detail, salle = [], ""
     if source == "ecole":
         titre = c.get("matière") or titre.split(" - ")[0]
         salle = str(ev.get("LOCATION", "")).split(",")[0].strip() or c.get("salle", "").split(",")[0]
@@ -76,12 +76,13 @@ def _evenement(ev, source: str) -> dict | None:
         if titre.lower().startswith("matière à préciser") and memo:
             titre, memo = memo.capitalize(), ""
     else:
-        if ev.get("LOCATION"):
-            detail.append(str(ev.get("LOCATION")))
+        salle = str(ev.get("LOCATION", "")).strip()
+        if salle:
+            detail.append(salle)
         memo = ""
     return {"cle": f"{uid}@{d0:%Y%m%dT%H%M}", "titre": titre[:80] or "(sans titre)",
             "debut": d0.strftime("%Y-%m-%dT%H:%M"), "fin": d1.strftime("%Y-%m-%dT%H:%M"),
-            "detail": " · ".join(detail)[:120], "memo": memo[:80],
+            "detail": " · ".join(detail)[:120], "memo": memo[:80], "salle": salle[:60],
             "source": "ecole" if source == "ecole" else "perso", "externe": source}
 
 
@@ -144,16 +145,33 @@ def semaine(auj: date) -> tuple[list[dict], Donnee]:
     jours = []
     for k in range(5):
         j = lundi + timedelta(days=k)
-        du_jour = sorted((e for e in evs if e["debut"][:10] == j.isoformat()), key=lambda e: e["debut"])
+        du_jour = fusionner(sorted((e for e in evs if e["debut"][:10] == j.isoformat()), key=lambda e: e["debut"]))
         jours.append({"date": j, "passe": j < auj, "aujourdhui": j == auj, "creneaux": du_jour})
     return jours, ec
+
+
+def fusionner(creneaux: list[dict], pause_max: int = 90) -> list[dict]:
+    """Regroupe les créneaux qui se suivent avec le même titre (OSINT 9-11, 11-13, 14-16 → 9-16)."""
+    out: list[dict] = []
+    for c in creneaux:
+        p = out[-1] if out else None
+        if (p and p["source"] == c["source"] != "perso" and p["titre"] == c["titre"] and p["fin"] and
+                0 <= (datetime.fromisoformat(c["debut"]) - datetime.fromisoformat(p["fin"])).total_seconds() <= pause_max * 60):
+            p["fin"] = max(p["fin"], c["fin"])
+            p["cles"].append(c["cle"])
+            for k in ("salle", "memo", "note"):
+                if c.get(k) and c[k] not in p.get(k, "").split(" · "):
+                    p[k] = f"{p[k]} · {c[k]}" if p.get(k) else c[k]
+            continue
+        out.append(dict(c, cles=[c["cle"]], salle=c.get("salle", "")))
+    return out
 
 
 def creneau(cle: str, auj: date) -> dict | None:
     jours, _ = semaine(auj)
     for j in jours:
         for c in j["creneaux"]:
-            if c["cle"] == cle:
+            if cle in c["cles"]:
                 return c
     return None
 

@@ -105,9 +105,9 @@ textarea.field{padding:8px 10px;line-height:1.5;resize:none}
 .ck.on{background:var(--red)}.ck.on::before{background:var(--red)}
 
 /* Écussons */
-.crest{width:26px;height:26px;flex:0 0 26px;border-radius:50%;background:var(--card);border:2px solid var(--cc,#8D96A3);font:700 9px var(--fh);
-  display:flex;align-items:center;justify-content:center;overflow:hidden}
-.crest img{width:20px;height:20px;object-fit:contain}
+.crest{width:26px;height:26px;flex:0 0 26px;font:700 9px var(--fh);color:var(--tx2);
+  display:flex;align-items:center;justify-content:center}
+.crest img{width:26px;height:26px;object-fit:contain}
 
 /* Persona (bandeau du mode) */
 .per{font:700 11px var(--fh);letter-spacing:.14em;padding:5px 9px;flex:0 0 auto}

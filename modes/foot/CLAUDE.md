@@ -16,4 +16,4 @@ Outils :
 - `./tools/get_schedule.sh <ligue> <équipe>` : forme (5 derniers matchs), derniers résultats et 3 prochains matchs d'une équipe, source ESPN, avec la date de récupération. Utilise-le pour savoir quel est le prochain match.
 - `./tools/get_match_stats.sh <ligue> <équipe> [id_match]` : tirs, tirs cadrés et possession des deux équipes pour le dernier match joué de l'équipe (ou pour un match précis), source ESPN, avec la date de récupération.
 
-Limites connues : pas de xG (ESPN n'en donne pas par équipe, Understat est en maintenance) ; pas de blessés dans ESPN.
+Limites connues : pas de xG (n'en parle pas) ; pas de blessés dans ESPN.
