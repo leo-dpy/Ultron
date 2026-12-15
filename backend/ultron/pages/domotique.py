@@ -29,7 +29,7 @@ def _signal(cle: str) -> str:
 @router.get("/domotique", response_class=HTMLResponse)
 def page(request: Request) -> HTMLResponse:
     return _web().page(request, "domotique.html", active="domotique", persona="JARVIS", mode="domotique",
-                       appareils=switchbot.etats(), couleurs=COULEURS, icones=ICONES, configure=switchbot.configure(), diag=switchbot.diagnostic(),
+                       appareils=switchbot.etats(), couleurs=COULEURS, icones=ICONES, configure=switchbot.configure(), diag=switchbot.diagnostic(), tapo_ok=__import__("ultron.collectors.tapo", fromlist=["x"]).configure(),
                        signaux={k: _signal(k) for k in ("clim", "chauffage", "tv")})
 
 

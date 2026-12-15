@@ -3,26 +3,16 @@
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML" title="Ultron cherche des offres récentes (jamais sur LinkedIn)">Chercher</button></span></h2>
 <div class="scroll" style="flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:4px">
   {% for o in offres %}
-  <article class="c10 {{ 'ring' if o.statut == 'en_cours' }}" style="flex:0 0 340px;scroll-snap-align:start;background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-height:0;{{ '--rc:var(--amber);--rf:var(--surf)' if o.statut == 'en_cours' }}">
-    <div class="row wrap" style="gap:6px">
+  <button class="c10 {{ 'ring' if o.statut == 'en_cours' }}" hx-get="/candidatures/offre/{{ o.id }}{{ '/apercu' if o.statut != 'en_cours' }}" hx-target="#detail" hx-swap="innerHTML"
+    style="all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 300px;align-self:flex-start;scroll-snap-align:start;background:var(--surf);padding:14px 16px;display:flex;flex-direction:column;gap:8px;{{ '--rc:var(--amber);--rf:var(--surf)' if o.statut == 'en_cours' }}" title="Voir l'offre">
+    <span class="row wrap" style="gap:6px">
       {% if o.type %}<span class="tag" style="background:var(--card)">{{ o.type }}</span>{% endif %}
-      {% if o.correspondance is not none %}<span class="tag {{ 'green' if o.correspondance >= 75 else 'amber' }}">{{ o.correspondance }} %</span>{% endif %}
-      {% if o.source == 'manuel' %}<span class="tag red">Ajoutée par toi</span>{% elif o.source == 'lba' %}<span class="tag blue">La bonne alternance</span>{% endif %}
+      {% if o.correspondance is not none and o.correspondance > 0 %}<span class="tag {{ 'green' if o.correspondance >= 75 else 'amber' }}">{{ o.correspondance }} %</span>{% endif %}
       {% if o.statut == 'en_cours' %}<span class="tag amber">En cours</span>{% endif %}
-    </div>
-    <button hx-get="/candidatures/offre/{{ o.id }}/apercu" hx-target="#detail" hx-swap="innerHTML" title="Lire l'offre en entier"
-      style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px">
-      <h3 style="font:700 15px/1.3 var(--fb);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">{{ o.titre }}</h3>
-      <span class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.entreprise }}{{ ' · ' ~ o.lieu if o.lieu }} · {{ o.cree_le[8:10] }}/{{ o.cree_le[5:7] }}</span>
-      <span style="font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{% if o.colle %}<b class="ok">✓</b>&nbsp; {{ o.colle }} {% endif %}{% if o.bloque %}<b class="warn">!</b>&nbsp; {{ o.bloque }}{% endif %}</span>
-      <span style="font:700 12px var(--fb);color:var(--red-soft)">Lire en entier →</span>
-    </button>
-    <div class="row" style="gap:8px;margin-top:auto">
-      <button class="btn btn-r" style="flex:1" hx-post="/candidatures/offre/{{ o.id }}/candidater" hx-target="#detail" hx-swap="innerHTML"
-        {% if o.url %}hx-on::before-request="window.open({{ o.url|tojson|forceescape }}, '_blank', 'noopener')"{% endif %}>{{ 'Reprendre' if o.statut == 'en_cours' else 'Candidater' }}</button>
-      <button class="btn" hx-post="/candidatures/offre/{{ o.id }}/ignorer" hx-target="#toast" hx-swap="innerHTML">Ignorer</button>
-    </div>
-  </article>
+    </span>
+    <span style="font:700 15px/1.3 var(--fb);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ o.titre }}</span>
+    <span class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.entreprise }}{{ ' · ' ~ o.lieu if o.lieu }}</span>
+  </button>
   {% else %}
   <div class="sub" style="align-self:center;padding:0 12px">Aucune offre proposée. Colle le lien d'une offre dans « Demander à Ultron » en bas, ou clique sur « Chercher ».</div>
   {% endfor %}

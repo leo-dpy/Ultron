@@ -151,8 +151,8 @@ textarea.field{padding:8px 10px;line-height:1.5;resize:none}
 .floating{position:absolute;left:50%;transform:translateX(-50%);bottom:150px;width:640px;max-height:min(62vh,600px);z-index:30;box-shadow:var(--shadow)}
 
 /* Thème */
-.theme{display:flex;align-items:center;gap:2px;padding:3px;font:600 11px var(--fh);letter-spacing:.14em;text-transform:uppercase}
-.theme button{display:flex;align-items:center;gap:8px;padding:0 14px;min-height:32px;border:0;background:transparent;color:var(--tx2);cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit}
+.theme{display:flex;align-items:stretch;gap:0;padding:0;overflow:hidden;font:600 11px var(--fh);letter-spacing:.14em;text-transform:uppercase}
+.theme button{display:flex;align-items:center;gap:8px;padding:0 16px;min-height:38px;clip-path:none!important;border:0;background:transparent;color:var(--tx2);cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit}
 .theme button[aria-pressed=true]{background:var(--red);color:#fff}
 [data-theme=light] .theme button[aria-pressed=true]{background:#000}
 

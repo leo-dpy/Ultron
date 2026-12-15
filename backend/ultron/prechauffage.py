@@ -37,6 +37,11 @@ def reste() -> None:
 
 async def boucle() -> None:
     await asyncio.sleep(5)
+    try:                                            # offres notées avant l'ajout du CV : une seule réévaluation
+        from .pages import candidatures
+        candidatures.reevaluer()
+    except Exception:  # noqa: BLE001
+        log.exception("réévaluation des offres")
     while True:
         for nom, fn in (("foot", foot), ("reste", reste)):
             try:

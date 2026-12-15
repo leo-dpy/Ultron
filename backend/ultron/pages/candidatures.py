@@ -83,7 +83,51 @@ async def cv_remplacer(fichier: UploadFile = File(...)) -> HTMLResponse:
     if ext != ".txt":
         (config.CV_DIR / "cv.txt").write_text(texte, encoding="utf-8")
     msg = "CV remplacé" + ("" if texte.strip() else " · texte illisible, Ultron ne pourra pas s'en servir")
-    return HTMLResponse(_web().toast(msg))
+    if texte.strip() and reevaluer():
+        msg += " · offres réévaluées avec ce CV"
+    resp = HTMLResponse(_web().toast(msg))
+    resp.headers["HX-Refresh"] = "true"
+    return resp
+
+
+PROMPT_REEVAL = """Compare chaque offre au CV de Léo (étudiant en cybersécurité, Ynov B2). N'invente rien.
+Réponds UNIQUEMENT par un bloc ```json : liste de
+{{"id":id,"correspondance":0-100,"colle":"ce qui colle (court)","bloque":"ce qui bloque (court)","resume":"2 phrases"}}
+Offres :
+{offres}
+CV :
+{cv}"""
+
+
+def a_reevaluer() -> list[dict]:
+    """Offres notées sans CV (« CV absent ») alors qu'il y en a un maintenant."""
+    if not cv_texte().strip():
+        return []
+    return db.rows("SELECT * FROM offres WHERE statut IN ('proposee','en_cours') AND "
+                   "(colle LIKE '%CV absent%' OR bloque LIKE '%CV absent%' OR resume LIKE '%CV absent%')")
+
+
+def reevaluer() -> int:
+    """Relance la comparaison au CV (Haiku, une demande) pour les offres notées sans CV. 0 si rien à faire."""
+    offres = a_reevaluer()
+    if not offres:
+        return 0
+    ids = {o["id"] for o in offres}
+
+    async def apres(did: int, res: claude.Resultat) -> None:
+        val = claude.premier_json(res.texte)
+        for t in val if isinstance(val, list) else []:
+            try:
+                oid = int(t.get("id"))
+                corr = int(t.get("correspondance"))
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if oid in ids:
+                db.run("UPDATE offres SET correspondance=?, colle=?, bloque=?, resume=?, maj_le=datetime('now') WHERE id=?",
+                       corr, str(t.get("colle", ""))[:400], str(t.get("bloque", ""))[:400], str(t.get("resume", ""))[:1200], oid)
+    txt = "\n".join(f"id {o['id']} · {o['titre']} · {o['entreprise']} · {o['lieu']} · {o['url']} · {(o['resume'] or '')[:400]}" for o in offres)
+    return demandes.creer("candidatures", "recherche:reeval", "Réévaluer les offres avec ton CV",
+                          PROMPT_REEVAL.format(offres=txt, cv=cv_texte()[:5000]), apres)
 
 
 # --- Données de la page -------------------------------------------------------------

@@ -251,3 +251,17 @@ def test_modeles_et_cache_sans_attente():
     assert d.ok and d.valeur == [1]                     # rendu tout de suite, mise à jour en fond
     time.sleep(0.3)
     assert appels and db.cache_get("t:swr")[0] == [2]
+
+
+def test_cv_et_reevaluation(c):
+    from ultron import actions
+    from ultron.pages import candidatures as cand
+    oid = actions.ajouter_offre({"url": "https://ex.org/o9", "titre": "Stage SOC", "entreprise": "Thales",
+                                 "colle": "indisponible : CV absent, comparaison impossible"}, "auto")
+    r = c.post("/candidatures/cv", files={"fichier": ("cv.txt", "Léo Dupuy, cybersécurité, pfSense, OSINT".encode(), "text/plain")})
+    assert r.status_code == 200 and "CV remplacé" in r.text and r.headers.get("HX-Refresh") == "true"
+    assert "pfSense" in cand.cv_texte()
+    time.sleep(1.5)
+    assert db.row("SELECT * FROM demandes WHERE page='recherche:reeval'")
+    r = c.get("/candidatures/offre/%d/apercu" % oid)
+    assert "Candidater" in r.text and "Ignorer" in r.text

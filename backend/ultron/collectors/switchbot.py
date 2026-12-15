@@ -95,14 +95,19 @@ def etat_lumiere(cle: str) -> dict | None:
 
 def etats() -> dict[str, dict]:
     """État de chaque appareil : réel pour LED/ampoule, supposé (dernier ordre) pour l'IR."""
+    from . import tapo
     memo = {r["cle"]: r for r in db.rows("SELECT * FROM appareils")}
+    lampes = tapo.etats() if tapo.configure() else {}
     out = {}
     for cle, (nom, typ, coul) in APPAREILS.items():
-        reel = etat_lumiere(cle) if typ == "lumiere" and configure() else None
+        if cle in tapo.LAMPES:
+            reel = lampes.get(cle)
+        else:
+            reel = etat_lumiere(cle) if typ == "lumiere" and configure() else None
         m = memo.get(cle, {})
         out[cle] = {"cle": cle, "nom": nom, "type": typ, "teinte": coul,
                     "allume": reel["allume"] if reel else bool(m.get("allume")),
-                    "couleur": m.get("couleur", ""), "reel": reel is not None}
+                    "couleur": (reel or {}).get("couleur") or m.get("couleur", ""), "reel": reel is not None}
     return out
 
 
@@ -110,6 +115,19 @@ def commander(cle: str, action: str, couleur: str = "") -> str:
     """Envoie un ordre. Retourne un message lisible. Lève une erreur si impossible."""
     if cle not in APPAREILS:
         raise ValueError("appareil inconnu")
+    from . import tapo
+    if cle in tapo.LAMPES:
+        if not tapo.configure():
+            raise RuntimeError("Tapo non configuré (email et mot de passe à saisir sur le homelab)")
+        if action == "couleur" and couleur not in tapo.TEINTES:
+            raise ValueError("couleur inconnue")
+        tapo.commander(cle, action, couleur)
+        allume = action != "off"
+        db.run("INSERT OR REPLACE INTO appareils (cle, allume, couleur, maj_le) VALUES (?,?,?,?)",
+               cle, int(allume), couleur or (db.row("SELECT couleur FROM appareils WHERE cle=?", cle) or {}).get("couleur", ""),
+               db.now_iso())
+        nom = APPAREILS[cle][0]
+        return f"{nom} en {couleur}" if action == "couleur" else f"{nom} {'allumée' if allume else 'éteinte'}"
     if not configure():
         raise RuntimeError("SwitchBot non configuré (jeton et secret à saisir sur le homelab)")
     l = liste()
