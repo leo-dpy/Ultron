@@ -26,7 +26,7 @@ def _cert() -> list[dict]:
             date = ""
         genre = "Alerte" if "-ALE-" in lien.upper() else "Avis" if "-AVI-" in lien.upper() else "Actu"
         out.append({"titre": titre, "lien": lien, "date": date, "genre": genre})
-    return out[:20]
+    return sorted(out, key=lambda x: x["date"], reverse=True)[:20]   # le flux mêle mises à jour et nouveautés
 
 
 def _kev() -> list[dict]:
