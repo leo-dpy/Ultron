@@ -1,6 +1,5 @@
-{% macro logo() -%}
-<a href="/" aria-label="Ultron, accueil" class="logo"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset="1" stop-color="#7D8693"/></linearGradient></defs><path d="M8 8h16v26c0 6 16 6 16 0V8h16v32L32 58 8 40z" class="logo-u" fill="url(#mk)"/><rect x="26" y="17" width="12" height="4.5" rx="2.2" fill="#FF3B47"/></svg><b>ULTRON</b></a>
-<style>[data-theme=light] .logo-u{fill:#000}</style>
+{% macro logo(t=34) -%}
+<a href="/" aria-label="Ultron, accueil" class="logo"><svg viewBox="0 0 64 64" width="{{ t }}" height="{{ t }}" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset="1" stop-color="#7D8693"/></linearGradient></defs><path d="M3 15V3h12M61 15V3H49M3 49v12h12M61 49v12H49" fill="none" stroke-width="3.2" stroke-linecap="square" style="stroke:var(--silver)"/><g transform="translate(32 33) scale(.66) translate(-32 -33)"><path d="M8 8h16v26c0 6 16 6 16 0V8h16v32L32 58 8 40z" class="logo-u" fill="url(#mk)"/><rect x="26" y="17" width="12" height="4.5" rx="2.2" fill="#FF3B47"/></g></svg><b>ULTRON</b></a>
 {%- endmacro %}
 
 {% set NAV = [
@@ -10,10 +9,10 @@
  ('domotique','Domotique','/domotique','M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'),
  ('bourse','Bourse','/bourse','M4 19h16M6 15l4-4 3 3 5-6M15 8h3v3')] %}
 {% set PER = {
- 'ULTRON': ('var(--red-tx)','Demander à Ultron… (ou colle le lien d\'une offre)'),
- 'VISION': ('var(--amber)','Demander à Vision : un match, une équipe, une stat…'),
- 'JARVIS': ('var(--blue)','Demander à Jarvis : « allume la LED en bleu »…'),
- 'FRIDAY': ('var(--violet)','Demander à Friday : ton ETF, une actu, les frais…')} %}
+ 'ULTRON': ('var(--red-tx)','Demander à Ultron…'),
+ 'VISION': ('var(--amber)','Demander à Vision…'),
+ 'JARVIS': ('var(--blue)','Demander à Jarvis…'),
+ 'FRIDAY': ('var(--violet)','Demander à Friday…')} %}
 
 {% macro dock(active, persona=none, mode='accueil', page='') -%}
 <div class="dock">
@@ -43,7 +42,7 @@
 {%- endmacro %}
 
 {% macro src(d, prefixe='') -%}
-{%- if d and d.ok -%}<span class="meta">{{ prefixe }}{{ d.source }} · {{ d.heure }}{% if d.perime %} · <span class="warn">ancien, source en panne</span>{% endif %}</span>
+{%- if d and d.ok -%}{% if d.perime %}<span class="meta warn">ancien, source en panne</span>{% endif %}
 {%- elif d -%}<span class="meta warn">{{ d.source }} : indisponible{% if d.erreur and 'configur' in d.erreur %} ({{ d.erreur }}){% endif %}</span>{%- endif -%}
 {%- endmacro %}
 

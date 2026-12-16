@@ -4,8 +4,7 @@
 {% block main %}
 {% set q = '&tous=1' if tous else '' %}
 <header class="row between" style="gap:10px;padding:0 2px">
-  <div><h1 class="row" style="font:700 26px var(--fh);gap:10px">Football <span class="tag amber">Vision</span></h1>
-    <div class="sub" style="margin-top:4px;font-size:12px">ESPN{{ ' · ' ~ src.heure if src and src.heure }}</div></div>
+  <div><h1 class="row" style="font:700 26px var(--fh);gap:10px">Football <span class="tag amber">Vision</span></h1></div>
   <a class="btn btn-s {{ 'btn-r' if not tous }}" href="/football?comp={{ comp }}{{ '&jour=' ~ jour if jour }}{{ '&tous=1' if not tous }}">Mes équipes</a>
 </header>
 {{ ui.ask_m('VISION', 'foot', 'foot') }}

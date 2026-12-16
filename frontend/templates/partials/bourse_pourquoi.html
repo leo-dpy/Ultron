@@ -1,4 +1,4 @@
-<h2 class="eye" style="color:var(--red-soft)">Pourquoi ça a bougé aujourd'hui
+<h2 class="eye" style="color:var(--red-soft)"><span class="row" style="gap:8px">Pourquoi ça a bougé <span class="tag auto" title="Fait automatiquement par Ultron">Auto · 18 h</span></span>
   <button class="btn btn-s" style="text-transform:none;letter-spacing:0" hx-post="/bourse/pourquoi" hx-target="#pourquoi" hx-swap="innerHTML" {{ 'disabled' if dp and dp.statut == 'en_cours' }}>{{ 'Régénérer' if pourquoi else 'Expliquer maintenant' }}</button></h2>
 {% if dp and dp.statut == 'en_cours' %}
 <div class="steps" hx-get="/bourse/pourquoi" hx-trigger="load delay:1500ms" hx-target="#pourquoi" hx-swap="innerHTML">
@@ -8,8 +8,7 @@
 <p style="font-size:14px;line-height:1.6">{{ pourquoi.phrase }}</p>
 <div class="col" style="gap:10px;font-size:14px;line-height:1.5">{% for p in pourquoi.points %}<div class="row" style="gap:12px;align-items:flex-start"><span class="num" style="color:var(--red-soft)">{{ '%02d'|format(loop.index) }}</span>{{ p }}</div>{% endfor %}</div>
 </div>
-<div class="meta">Friday · {{ pourquoi.jour[8:10] }}/{{ pourquoi.jour[5:7] }} {{ pourquoi.heure }} · mis à jour chaque soir à 18 h · explication, pas prévision</div>
 {% else %}
 {% if dp and dp.statut == 'erreur' %}<div class="warn" style="font-size:13px">Indisponible : {{ dp.reponse }}</div>{% endif %}
-<p class="sub" style="line-height:1.5">Friday lit le cours du jour et les actus, puis explique le mouvement (une demande à Claude). Mis à jour automatiquement chaque soir de semaine à 18 h (après la clôture), une seule demande par jour.</p>
+<p class="sub" style="line-height:1.5">Pas encore d'explication aujourd'hui.</p>
 {% endif %}

@@ -3,7 +3,7 @@
 {% block title %}Ultron{% endblock %}
 {% block main %}
 <header class="row between" style="padding:2px 2px 0">
-  <a href="/" class="logo logo-m" aria-label="Ultron, accueil"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6F8"/><stop offset="1" stop-color="#7D8693"/></linearGradient></defs><path d="M8 8h16v26c0 6 16 6 16 0V8h16v32L32 58 8 40z" class="logo-u" fill="url(#mk)"/><rect x="26" y="17" width="12" height="4.5" rx="2.2" fill="#FF3B47"/></svg><b>ULTRON</b></a>
+  <span class="logo-m">{{ ui.logo(30) }}</span>
   <span id="entete" class="row entete-m" style="gap:6px" hx-get="/accueil/entete" hx-trigger="load, every 300s" hx-swap="innerHTML"><span class="tag">…</span></span>
 </header>
 <div class="row between" style="align-items:flex-end;padding:0 2px">
@@ -12,15 +12,7 @@
     <span class="sub" style="font-size:12px">{{ JOURS_L[maintenant.weekday()]|capitalize }} {{ maintenant.day }} {{ MOIS[maintenant.month - 1] }}</span></span>
 </div>
 
-<form class="ring c10 ask-home" style="--rf:var(--card)" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful){this.querySelector('textarea').value=''}">
-  <div class="row" style="gap:8px;align-items:flex-start">
-    <label for="ask" class="sr">Demander à Ultron</label>
-    <textarea id="ask" name="question" rows="1" data-enter-submit required enterkeyhint="send" placeholder="Demander à Ultron…"></textarea>
-    <input type="hidden" name="mode" value="auto"><input type="hidden" name="page" value="accueil"><input type="hidden" name="cible" value="flottant">
-    <button class="btn btn-r" aria-label="Envoyer" style="padding:0 11px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-  </div>
-</form>
-<div id="flottant"></div>
+{{ ui.ask_m('ULTRON', 'auto', 'accueil') }}
 
 <div id="centre" class="col" style="gap:14px">
   {% include "partials/planning.html" %}

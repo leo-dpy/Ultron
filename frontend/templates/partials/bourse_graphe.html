@@ -30,7 +30,7 @@
   </div>
   <div class="num row between" style="font-size:12px;color:var(--tx2);margin-right:64px"><span>{{ pts[0][0] }}</span><span>{{ pts[(pts|length - 1) // 2][0] }}</span><span>{{ pts[-1][0] }}</span></div>
 </div>
-<div class="sub" style="font-size:12px">{{ ui.src(c) }} (non officiel){{ ' · cours ' ~ c.valeur.maj if c.valeur.maj }}</div>
+{{ ui.src(c) }}
 <script>
 (function(){
   const z=document.getElementById('g-zone'); if(!z) return;

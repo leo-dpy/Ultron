@@ -22,7 +22,7 @@
     </form>
   </span>
 </header>
-{{ ui.ask_m('ULTRON', 'candidatures', 'candidatures', "Question ou lien d'offre…") }}
+{{ ui.ask_m('ULTRON', 'candidatures', 'candidatures') }}
 <div id="offres" class="col" style="gap:14px" hx-get="/candidatures/offres" hx-trigger="ultron-offres from:body, ultron-maj from:body" hx-swap="innerHTML">
   {% include "partials/cand_offres.html" %}
 </div>

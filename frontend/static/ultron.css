@@ -304,3 +304,8 @@ body.m .mapp{height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit
   padding-left:max(16px,calc((100vw - 520px) / 2));padding-right:max(16px,calc((100vw - 520px) / 2))}
 body.m .mapp>*{flex-shrink:0}
 body.m .mapp .card{flex-shrink:0}
+.tag.auto{font-size:9px;padding:3px 6px;background:var(--green-bg);color:var(--green);letter-spacing:.06em}
+/* Ronds de couleur sur une seule ligne */
+.m .domo-coul{flex-wrap:nowrap!important;gap:8px!important;justify-content:space-between}
+.m .domo-coul button{width:36px!important;height:36px!important;flex:0 0 36px}
+.logo svg{flex:0 0 auto}

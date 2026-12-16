@@ -1,6 +1,6 @@
 {% if mobile %}
 <h2 class="eye" style="color:var(--red-soft);padding:8px 4px 0">Proposées pour toi
-  <span class="row" style="gap:8px"><span style="text-transform:none;letter-spacing:0;color:var(--tx2);font:600 11px var(--fb)">partent après 10 j</span>
+  <span class="row" style="gap:8px"><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h</span>
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML">Chercher</button></span></h2>
 {% for o in offres %}
 <article class="card" style="gap:12px;{{ 'border-color:var(--amber)' if o.statut == 'en_cours' }}">
@@ -25,11 +25,11 @@
   {% endif %}
 </article>
 {% else %}
-<div class="sub" style="padding:0 4px">Aucune offre proposée. Colle le lien d'une offre dans la barre Ultron, ou touche « Chercher ».</div>
+<div class="sub" style="padding:0 4px">Aucune offre proposée.</div>
 {% endfor %}
 {% else %}
 <h2 class="eye" style="color:var(--red-soft)">Proposées pour toi
-  <span class="row" style="gap:12px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ offres|length }} offre{{ 's' if offres|length > 1 }} · sans action, elles partent après 10 j</span>
+  <span class="row" style="gap:12px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ offres|length }} offre{{ 's' if offres|length > 1 }}</span><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h</span>
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML" title="Ultron cherche des offres récentes (jamais sur LinkedIn)">Chercher</button></span></h2>
 <div class="scroll" style="flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:4px">
   {% for o in offres %}
@@ -44,7 +44,7 @@
     <span class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.entreprise }}{{ ' · ' ~ o.lieu if o.lieu }}</span>
   </button>
   {% else %}
-  <div class="sub" style="align-self:center;padding:0 12px">Aucune offre proposée. Colle le lien d'une offre dans « Demander à Ultron » en bas, ou clique sur « Chercher ».</div>
+  <div class="sub" style="align-self:center;padding:0 12px">Aucune offre proposée.</div>
   {% endfor %}
 </div>
 
