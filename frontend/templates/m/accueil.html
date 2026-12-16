@@ -15,14 +15,9 @@
 <form class="ring c10 ask-home" style="--rf:var(--card)" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful){this.querySelector('textarea').value=''}">
   <div class="row" style="gap:8px;align-items:flex-start">
     <label for="ask" class="sr">Demander à Ultron</label>
-    <textarea id="ask" name="question" rows="2" data-enter-submit required enterkeyhint="send" placeholder="Demander à Ultron : une relance, un match, ton ETF…"></textarea>
+    <textarea id="ask" name="question" rows="1" data-enter-submit required enterkeyhint="send" placeholder="Demander à Ultron…"></textarea>
     <input type="hidden" name="mode" value="auto"><input type="hidden" name="page" value="accueil"><input type="hidden" name="cible" value="flottant">
     <button class="btn btn-r" aria-label="Envoyer" style="padding:0 11px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-  </div>
-  <div class="hs">
-    {% for e in ['Quelles relances je dois faire ?', 'Analyse le prochain match de Lille', 'Pourquoi mon ETF a bougé ?', "Qu'est-ce que j'ai demain ?"] %}
-    <button type="button" class="tag sugg" hx-post="/demander" hx-vals='{"question": {{ e|tojson|forceescape }}, "mode": "auto", "page": "accueil", "cible": "flottant"}' hx-target="#flottant">{{ e }}</button>
-    {% endfor %}
   </div>
 </form>
 <div id="flottant"></div>

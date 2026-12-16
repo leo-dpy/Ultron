@@ -7,7 +7,7 @@
         <div class="sub" style="margin-top:4px">{% if lum %}{{ ('Allumé' if a.cle == 'led' else 'Allumée') if a.allume else ('Éteint' if a.cle == 'led' else 'Éteinte') }}{{ ' · ' ~ a.couleur if a.allume and a.couleur }}{{ '' if a.reel else ' · état non relu' }}
           {% else %}<span class="{{ 'info' if signal }}">{{ 'Signal ' ~ signal if signal else 'Commande seule (infrarouge, sans état)' }}</span>{% endif %}</div></div></div>
     {% if lum %}<button role="switch" aria-checked="{{ 'true' if a.allume else 'false' }}" aria-label="{{ a.nom }}" hx-post="/domotique/{{ a.cle }}/basculer" hx-target="#carte-{{ a.cle }}" hx-swap="innerHTML"
-      style="width:64px;height:36px;flex:0 0 64px;border-radius:999px;border:0;cursor:pointer;position:relative;padding:0;background:{{ 'var(--red);box-shadow:0 0 18px rgba(220,30,45,.5)' if a.allume else 'var(--ring)' }}">
+      style="width:64px;height:36px;flex:0 0 64px;border-radius:999px;border:0;cursor:pointer;position:relative;padding:0;background:{{ 'var(--red);box-shadow:0 0 18px rgba(220,30,45,.5)' if a.allume else 'var(--sw-off)' }}">
       <span style="position:absolute;top:4px;left:{{ '32px' if a.allume else '4px' }};width:28px;height:28px;border-radius:50%;background:#fff;transition:left .15s"></span></button>{% endif %}
   </div>
   {% if lum %}
