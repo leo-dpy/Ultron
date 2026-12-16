@@ -496,12 +496,15 @@ def recap_envoi(request: Request, oid: int) -> HTMLResponse:
 PROMPT_ECRIRE = """Mets à jour l'Excel « Suivi de Candidatures.xlsx » de Léo (OneDrive) avec des modifications qu'il a validées.
 Procédure stricte, dans cet ordre :
 1) read_resource avec l'URI {uri}?as=file : tu obtiens le chemin du fichier téléchargé et sa « version ».
-2) Lance ./tools/excel_maj.sh "<chemin téléchargé>" {num}
+2) Lance {script} "<chemin téléchargé>" {num}
    Le script applique lui-même les modifications et affiche un JSON.
 3) Si "ok" est false : n'envoie rien, réponds « Rien écrit : <raison> ».
 4) Sinon un seul sharepoint_update_file : driveId et itemId tirés de l'URI {uri} (file:///<driveId>/<itemId>),
    contentBase64 = la valeur "reference" du JSON telle quelle, expectedBytes = "octets", ifVersion = la version lue en 1.
 5) Réponds en une ligne : « OK : » suivi des éléments de "fait », ou « Rien écrit : raison »."""
+
+
+SCRIPT_EXCEL = config.MODES_DIR / "excel" / "tools" / "excel_maj.sh"
 
 
 def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
@@ -520,7 +523,7 @@ def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
             f.unlink(missing_ok=True)
 
     did = demandes.creer("excel", f"excel_ecrire:{num}", f"Excel · {libelle}",
-                         PROMPT_ECRIRE.format(uri=config.EXCEL_URI, num=num), apres)
+                         PROMPT_ECRIRE.format(uri=config.EXCEL_URI, num=num, script=SCRIPT_EXCEL), apres)
     if k:
         db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "demande", str(did))
     return " · Excel en cours de mise à jour"

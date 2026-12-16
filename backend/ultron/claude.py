@@ -24,6 +24,16 @@ class Mode:
     nom: str            # ULTRON / VISION / JARVIS / FRIDAY
     outils: tuple[str, ...] = ()
 
+    def dossier(self):
+        """Dossier de travail de Claude. L'Excel travaille dans les données d'Ultron (modifiables par le
+        service) : l'envoi vers OneDrive n'accepte qu'un fichier pris dans ce dossier."""
+        if self.cle != "excel":
+            return config.MODES_DIR / self.cle
+        d = config.DATA_DIR / "excel"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "CLAUDE.md").write_text((config.MODES_DIR / "excel" / "CLAUDE.md").read_text(encoding="utf-8"), encoding="utf-8")
+        return d
+
 
 MODES: dict[str, Mode] = {
     "accueil": Mode("accueil", "ULTRON"),
@@ -37,7 +47,7 @@ MODES: dict[str, Mode] = {
     "veille": Mode("veille", "ULTRON", ("WebSearch", "WebFetch")),
     # écriture Excel : lecture du fichier, script local, un seul envoi (rien d'autre)
     "excel": Mode("excel", "ULTRON", (f"{MS365}read_resource", f"{MS365}sharepoint_update_file",
-                                      "Bash(./tools/excel_maj.sh:*)")),
+                                      f"Bash({config.MODES_DIR / 'excel' / 'tools' / 'excel_maj.sh'}:*)")),
 }
 
 _SEM = asyncio.Semaphore(2)   # pas plus de 2 Claude en même temps (quota Pro, RAM du CT)
@@ -100,7 +110,7 @@ async def lancer(mode_cle: str, prompt: str,
         try:
             proc = await asyncio.create_subprocess_exec(
                 *commande(mode, prompt, modele),
-                cwd=str(config.MODES_DIR / mode.cle), env=envi,
+                cwd=str(mode.dossier()), env=envi,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                 limit=8 * 1024 * 1024,
