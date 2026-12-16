@@ -137,7 +137,10 @@ def appliquer(src: str, dst: str, ops: list[dict]) -> list[str]:
 
 # --- Ligne de commande (appelée par Claude via modes/excel/tools/excel_maj.sh) ------------
 
-TRAVAIL = __import__("pathlib").Path(__file__).resolve().parents[2] / "modes" / "excel" / "travail"
+import os as _os
+from pathlib import Path as _Path
+# dans les données d'Ultron (le code dans /opt/ultron n'est pas modifiable par le service)
+TRAVAIL = _Path(_os.environ.get("ULTRON_DATA") or _Path(__file__).resolve().parents[2] / "data") / "excel"
 
 
 def main(argv: list[str]) -> int:
