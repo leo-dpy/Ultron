@@ -3,7 +3,7 @@
 {% set nref = cands|selectattr('statut', 'equalto', 'Refusé')|list|length %}
 <h2 class="eye" style="padding:8px 4px 0">Mes candidatures <span style="text-transform:none;letter-spacing:0;font:600 11px var(--fb)">{{ cands|length - nref }} en cours · {{ nref }} refusée{{ 's' if nref > 1 }}</span></h2>
 {% for c in cands %}
-<a href="/candidatures?sel={{ c.cle|urlencode }}" class="line c8 {{ 'ring' if c.statut == 'Retard' }}" style="color:var(--tx);{{ '--rc:var(--amber);--rf:var(--surf);' if c.statut == 'Retard' }}{{ 'background:transparent;box-shadow:inset 0 0 0 1px var(--line);' if c.statut == 'Refusé' }}">
+<a href="/candidatures?sel={{ c.cle|urlencode }}" class="line c8 {{ 'ring' if c.statut in ('Retard', 'Refusé') }}" style="color:var(--tx);{{ '--rc:var(--amber);--rf:var(--surf);' if c.statut == 'Retard' }}{{ '--rc:var(--line);--rf:var(--bg);' if c.statut == 'Refusé' }}">
   <span style="min-width:0"><b style="{{ 'color:var(--tx2);font-weight:500' if c.statut == 'Refusé' }}">{{ c.entreprise }}</b>{% if c.statut != 'Refusé' and c.poste %}<span class="sub" style="display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.poste }}</span>{% endif %}</span>
   <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}</span>
 </a>

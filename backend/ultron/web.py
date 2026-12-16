@@ -115,14 +115,16 @@ def sante() -> JSONResponse:
 
 
 @app.get("/manifest.webmanifest")
-def manifest() -> JSONResponse:
-    """Manifeste d'app : chargé avec les cookies (crossorigin=use-credentials), sinon Cloudflare Access le bloque."""
-    icones = [{"src": f"/static/app/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
+def manifest(request: Request) -> JSONResponse:
+    """Manifeste d'app : chargé avec les cookies (crossorigin=use-credentials), sinon Cloudflare Access le bloque.
+    Téléphone : icône claire (Léo y utilise le mode clair) ; ordinateur : icône sombre."""
+    clair = est_mobile(request)
+    icones = [{"src": f"/static/app/icon-{'clair-' if clair else ''}{n}.png", "sizes": f"{n}x{n}", "type": "image/png", "purpose": p}
               for n in (192, 512) for p in ("any", "maskable")]
     return JSONResponse({
         "id": "/", "name": "Ultron", "short_name": "Ultron", "description": "Ultron, le tableau de bord de Léo",
         "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "lang": "fr",
-        "background_color": "#07080A", "theme_color": "#07080A", "icons": icones,
+        "background_color": "#FFFFFF" if clair else "#07080A", "theme_color": "#07080A", "icons": icones,
     }, media_type="application/manifest+json")
 
 
