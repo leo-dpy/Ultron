@@ -326,3 +326,6 @@ body.m .mapp .card{flex-shrink:0}
 .onglets-f .btn{text-transform:none;letter-spacing:0;min-height:30px}
 .onglets-f .btn[aria-selected=true]{background:var(--red);color:#fff}
 .m .veille-flux .scroll{max-height:none}
+
+.onglets-f .btn[aria-selected=true]::before,[data-theme=light] .onglets-f .btn[aria-selected=true]::before{background:var(--red)}
+.expl{flex:0 0 auto;align-self:flex-start;text-transform:none;letter-spacing:0}

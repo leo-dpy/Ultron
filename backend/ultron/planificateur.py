@@ -1,6 +1,6 @@
 """Mises à jour automatiques, une fois par jour (pas de clic, une seule demande à Claude par tâche et par jour).
 
-Heures (Paris) :
+Heures (Paris), du lundi au vendredi seulement :
 - 07:30  relire l'Excel des candidatures (relances à jour sur l'accueil)
 - 08:00  chercher de nouvelles offres
 - 08:15  brief de veille cyber (failles + nouveautés tech)
@@ -21,12 +21,12 @@ log = logging.getLogger("ultron.planificateur")
 
 def _taches() -> list[tuple[str, str, bool, Callable[[], int]]]:
     from .pages import bourse, candidatures, veille
-    out = [("recherche_offres", "08:00", False, candidatures.lancer_recherche),
-           ("veille_brief", "08:15", False, veille.lancer_brief),
+    out = [("recherche_offres", "08:00", True, candidatures.lancer_recherche),
+           ("veille_brief", "08:15", True, veille.lancer_brief),
            ("bourse_pourquoi", "18:00", True, bourse.lancer_pourquoi),
            ("bourse_actus", "18:05", True, bourse.lancer_actus)]
     if config.EXCEL_URI:
-        out.insert(0, ("lecture_excel", "07:30", False, candidatures.lancer_lecture_excel))
+        out.insert(0, ("lecture_excel", "07:30", True, candidatures.lancer_lecture_excel))
     return out
 
 

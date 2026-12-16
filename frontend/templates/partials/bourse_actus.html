@@ -1,4 +1,4 @@
-<h2 class="eye"><span class="row" style="gap:8px">Actus qui touchent ton ETF <span class="tag auto" title="Fait automatiquement par Ultron">Auto · 18 h</span></span>
+<h2 class="eye"><span class="row" style="gap:8px">Actus qui touchent ton ETF <span class="tag auto" title="Fait automatiquement par Ultron">Auto · 18 h lun–ven</span></span>
   <span class="row" style="gap:12px">  <button class="btn btn-s" style="text-transform:none;letter-spacing:0" hx-post="/bourse/actus" hx-target="#actus" hx-swap="innerHTML" {{ 'disabled' if da and da.statut == 'en_cours' }}>{{ 'Actualiser' if actus else 'Trier par impact' }}</button></span></h2>
 {% if da and da.statut == 'en_cours' %}
 <div class="steps" hx-get="/bourse/actus" hx-trigger="load delay:1500ms" hx-target="#actus" hx-swap="innerHTML">

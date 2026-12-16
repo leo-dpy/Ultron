@@ -1,5 +1,5 @@
 {% set G = {'Critique': 'red', 'Haute': 'amber', 'Moyenne': ''} %}
-<h2 class="eye" style="color:var(--red-soft)"><span class="row" style="gap:8px">Brief du jour <span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h</span></span>
+<h2 class="eye" style="color:var(--red-soft)"><span class="row" style="gap:8px">Brief du jour <span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h lun–ven</span></span>
   <button class="btn btn-s" style="text-transform:none;letter-spacing:0" hx-post="/veille/brief" hx-target="#brief" hx-swap="innerHTML" {{ 'disabled' if db and db.statut == 'en_cours' }}>{{ 'Régénérer' if brief else 'Faire le brief' }}</button></h2>
 {% if db and db.statut == 'en_cours' %}
 <div class="steps" hx-get="/veille/brief" hx-trigger="load delay:1500ms" hx-target="#brief" hx-swap="innerHTML">

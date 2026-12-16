@@ -1,6 +1,6 @@
 {% if mobile %}
 <h2 class="eye" style="color:var(--red-soft);padding:8px 4px 0">Proposées pour toi
-  <span class="row" style="gap:8px"><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h</span>
+  <span class="row" style="gap:8px"><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h lun–ven</span>
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML">Chercher</button></span></h2>
 {% for o in offres %}
 <article class="card" style="gap:12px;{{ 'border-color:var(--amber)' if o.statut == 'en_cours' }}">
@@ -29,7 +29,7 @@
 {% endfor %}
 {% else %}
 <h2 class="eye" style="color:var(--red-soft)">Proposées pour toi
-  <span class="row" style="gap:12px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ offres|length }} offre{{ 's' if offres|length > 1 }}</span><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h</span>
+  <span class="row" style="gap:12px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ offres|length }} offre{{ 's' if offres|length > 1 }}</span><span class="tag auto" title="Fait automatiquement par Ultron">Auto · 8 h lun–ven</span>
   <button class="btn btn-s" hx-post="/candidatures/chercher" hx-target="#flottant" hx-swap="innerHTML" title="Ultron cherche des offres récentes (jamais sur LinkedIn)">Chercher</button></span></h2>
 <div class="scroll" style="flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:4px">
   {% for o in offres %}

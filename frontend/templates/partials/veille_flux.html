@@ -1,21 +1,23 @@
 {% macro kev_bloc(kev, titre=True) -%}
 {% if titre %}<h2 class="eye">Exploitées activement <span class="tag red">CISA</span></h2>{% else %}<p class="sub" style="font-size:12px">Failles réellement utilisées par des attaquants (liste de la CISA, l'agence cyber américaine, valable partout).</p>{% endif %}
 {% if kev.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
-  {% for v in kev.valeur %}
-  <a href="https://nvd.nist.gov/vuln/detail/{{ v.cve }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
-    <span class="row between" style="gap:8px"><span class="num" style="font-size:12px">{{ v.cve }}</span><span class="row" style="gap:6px">{% if v.rancon %}<span class="tag red" style="font-size:9px;padding:3px 6px">Rançongiciel</span>{% endif %}<span class="sub num" style="font-size:11px">{{ v.date[8:10] }}/{{ v.date[5:7] }}</span></span></span>
-    <b style="font-size:13px;line-height:1.35">{{ v.produit }}</b>
-  </a>{% endfor %}</div>
+  {% for v in kev.valeur %}{% set q = "Explique-moi simplement la faille " ~ v.cve ~ " (" ~ v.produit ~ ") : ce que c'est, le risque concret, qui est touché, et quoi faire." %}
+  <div class="c5 col" style="gap:4px;padding:9px 12px;background:var(--surf)">
+    <span class="row between" style="gap:8px"><a class="num" style="font-size:12px;color:var(--tx)" href="https://nvd.nist.gov/vuln/detail/{{ v.cve }}" target="_blank" rel="noopener">{{ v.cve }} ↗</a><span class="row" style="gap:6px">{% if v.rancon %}<span class="tag red" style="font-size:9px;padding:3px 6px">Rançongiciel</span>{% endif %}<span class="sub num" style="font-size:11px">{{ v.date[8:10] }}/{{ v.date[5:7] }}</span></span></span>
+    <span class="row between" style="gap:10px;align-items:center"><b style="font-size:13px;line-height:1.35">{{ v.produit }}</b>
+    <button type="button" class="btn btn-s expl" hx-post="/demander" hx-vals='{"question": {{ q|tojson|forceescape }}, "mode": "veille", "page": "veille", "cible": "flottant"}' hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="document.getElementById('flottant').scrollIntoView({behavior:'smooth',block:'nearest'})">Expliquer</button></span>
+  </div>{% endfor %}</div>
 {% else %}<div class="sub warn">Indisponible (CISA ne répond pas).</div>{% endif %}
 {%- endmacro %}
 {% macro cert_bloc(cert, titre=True) -%}
 {% if titre %}<h2 class="eye">CERT-FR <span class="tag blue">ANSSI</span></h2>{% else %}<p class="sub" style="font-size:12px">Alertes et avis de l'ANSSI, l'agence cyber française.</p>{% endif %}
 {% if cert.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
-  {% for a in cert.valeur[:12] %}
-  <a href="{{ a.lien }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
+  {% for a in cert.valeur[:12] %}{% set q = "Explique-moi simplement cet avis du CERT-FR : « " ~ a.titre ~ " » (" ~ a.lien ~ ") : ce que c'est, le risque concret, qui est touché, et quoi faire." %}
+  <div class="c5 col" style="gap:4px;padding:9px 12px;background:var(--surf)">
     <span class="row between" style="gap:8px"><span class="tag {{ 'red' if a.genre == 'Alerte' else '' }}" style="font-size:9px;padding:3px 6px">{{ a.genre }}</span><span class="sub num" style="font-size:11px">{{ a.date[8:10] }}/{{ a.date[5:7] }}</span></span>
-    <span style="font-size:13px;line-height:1.4">{{ a.titre }}</span>
-  </a>{% endfor %}</div>
+    <span class="row between" style="gap:10px;align-items:center"><a href="{{ a.lien }}" target="_blank" rel="noopener" style="font-size:13px;line-height:1.4;color:var(--tx)">{{ a.titre }}</a>
+    <button type="button" class="btn btn-s expl" hx-post="/demander" hx-vals='{"question": {{ q|tojson|forceescape }}, "mode": "veille", "page": "veille", "cible": "flottant"}' hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="document.getElementById('flottant').scrollIntoView({behavior:'smooth',block:'nearest'})">Expliquer</button></span>
+  </div>{% endfor %}</div>
 {% else %}<div class="sub warn">Indisponible (CERT-FR ne répond pas).</div>{% endif %}
 {%- endmacro %}
 {% macro actus_bloc(actus) -%}
