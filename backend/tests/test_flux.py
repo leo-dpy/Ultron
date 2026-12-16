@@ -316,6 +316,8 @@ def test_football_autres_competitions_et_recherche(c):
     mam = demo.eq("Mamelodi Sundowns", "Sundowns", "MAM", "#F5C400", dom=False, eid="9001")
     db.cache_put(f"espn:sb:all:{auj:%Y%m%d}", [demo.match("901", "", auj, "23:59", psg, mam),       # un test précédent vide le cache
         demo.match("902", "", auj, "23:59", demo.eq("Real Betis", "Betis", "BET", "#00954C"), mam, suivi=False)], demo.AN)
+    db.cache_put("espn:st:fra.1", [{"rang": 1, "equipe": "Paris Saint-Germain", "court": "PSG", "id": "160", "pts": "", "j": "",
+                                    "v": "", "n": "", "d": "", "diff": "", "note": "", "zone": "", "suivi": True}], demo.AN)
     db.cache_put("espn:lg:901", {"slug": "fifa.intercontinental_cup", "nom": "Intercontinental Cup"}, demo.AN)
     db.cache_put("espn:lg:902", {"slug": "esp.copa_del_rey", "nom": "Copa del Rey"}, demo.AN)
     page = c.get("/football?vue=web").text

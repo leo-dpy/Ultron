@@ -39,11 +39,12 @@ def suivis() -> dict:
 
 
 def est_suivie(nom: str) -> bool:
-    n = norm(nom)
+    """Par mots entiers : « Lens » trouve « RC Lens », mais « Aris » ne trouve plus « Paris »."""
+    n = set(norm(nom).replace(".", " ").split())
     for eqs in suivis()["championnats"].values():
         for e in eqs:
-            e2 = norm(e)
-            if e2 == n or e2 in n or n in e2:
+            mots = set(norm(e).split())
+            if mots and mots <= n:
                 return True
     return False
 
@@ -129,6 +130,18 @@ def _ligue_de(mid: str) -> str:
     return d.valeur["slug"]
 
 
+def ids_suivis() -> set[str]:
+    """Identifiants ESPN de mes équipes (classements de leurs championnats). Par identifiant et pas par nom :
+    sinon les équipes féminines (PSG, Real…), les réserves ou l'Aris (« pARIS ») passeraient aussi."""
+    out = set()
+    for lg in suivis()["championnats"]:
+        d = classement(lg)
+        for r in (d.valeur or []) if d.ok else []:
+            if est_suivie(r["equipe"]):
+                out.add(str(r["id"]))
+    return out
+
+
 def matchs_toutes(jour: date) -> Donnee:
     """Tous les matchs du jour, toutes compétitions (coupes nationales, Intercontinentale…). Ligue non résolue."""
     cle = f"espn:sb:all:{jour:%Y%m%d}"
@@ -162,9 +175,10 @@ def matchs_periode(ligues: list[str], debut: date, jours: int, autres: bool = Fa
         elif not derniere.ok:
             derniere = d
     vus = {m["id"] for m in tous}
+    ids = ids_suivis() if extra else set()
     for d in extra:
         for m in (d.valeur or []) if d.ok else []:
-            if m["suivi"] and m["id"] not in vus:
+            if {m["dom"].get("id"), m["ext"].get("id")} & ids and m["id"] not in vus:
                 m = resoudre(m)
                 if m:
                     tous.append(m)
