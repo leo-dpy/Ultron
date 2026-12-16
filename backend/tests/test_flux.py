@@ -298,3 +298,14 @@ def test_version_mobile_et_installable(c):
     assert m["display"] == "standalone" and {"192x192", "512x512"} <= {i["sizes"] for i in m["icons"]}
     assert c.get("/sw.js").status_code == 200
     assert 'crossorigin="use-credentials"' in c.get("/").text
+
+
+def test_veille_cyber(c):
+    from ultron import demandes
+    assert demandes.router("La CVE Fortinet est-elle exploitée ?") == "veille"
+    assert demandes.router("une nouvelle faille dans Windows ?") == "veille"
+    tel = {"user-agent": "Mozilla/5.0 (Linux; Android 14) Mobile"}
+    for h in ({}, tel):
+        r = c.get("/veille", headers={**h, "cookie": "ultron-vue="})
+        assert r.status_code == 200 and "Brief du jour" in r.text and "/veille" in r.text
+    assert "Veille" in c.get("/").text                                 # onglet dans le dock

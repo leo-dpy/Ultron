@@ -35,7 +35,9 @@
     </div>{% endfor %}
     {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
   </section>
+{% if not mobile %}
   <section class="card" style="flex:1 1 auto;min-height:190px;gap:10px;border-color:var(--amber-bg)" id="vision">
     {% include "partials/foot_vision.html" %}
   </section>
+  {% endif %}
 </div>

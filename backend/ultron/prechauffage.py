@@ -32,6 +32,9 @@ def reste() -> None:
         bourse.cours(p)
     bourse.actus()
     meteo.meteo()
+    from .collectors import veille
+    veille.cert_fr()
+    veille.kev()
     agenda.semaine(db.now_local().date())
     from . import menage
     menage.du_jour()

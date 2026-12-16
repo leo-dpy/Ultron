@@ -18,7 +18,7 @@ log = logging.getLogger("ultron.demandes")
 _TACHES: set[asyncio.Task] = set()
 
 PERSONAS = {"accueil": "ULTRON", "candidatures": "ULTRON", "foot": "VISION",
-            "domotique": "JARVIS", "bourse": "FRIDAY"}
+            "domotique": "JARVIS", "bourse": "FRIDAY", "veille": "ULTRON"}
 
 ACTIONS_DOC = """
 Si ta réponse implique une modification (planning, tâche, candidature, offre), ne la fais pas :
@@ -44,9 +44,11 @@ LIBELLES_ACTION = {
 # --- Routage automatique (mode Auto de l'accueil) --------------------------
 
 def router(question: str, choix: str = "auto") -> str:
-    if choix in ("candidatures", "foot", "bourse", "domotique"):
+    if choix in ("candidatures", "foot", "bourse", "domotique", "veille"):
         return choix
     s = question.lower()
+    if re.search(r"\b(cve|faille|vuln[ée]rabilit|ransomware|ran[çc]ongiciel|zero[- ]day|exploit|cert-fr|anssi|cisa|veille|patch)", s):
+        return "veille"
     if re.search(r"https?://", s) or re.search(r"relanc|candidat|offre|stage|alternance|lettre|entretien|excel|cv\b", s):
         return "candidatures"
     if re.search(r"\b(match|foot|ligue|but|vision|psg|lille|losc|marseille|om|lens|monaco|lyon|liverpool|city|"
@@ -216,6 +218,10 @@ def prompt_libre(mode: str, page: str, question: str) -> str:
         ctx = contexte_accueil()
     elif mode == "candidatures":
         ctx = contexte_candidatures()
+    elif mode == "veille":
+        from .collectors import veille
+        c, k = veille.cert_fr(), veille.kev()
+        ctx = {"cert_fr": c.valeur[:12] if c.ok else "indisponible", "cisa_kev_recents": k.valeur if k.ok else "indisponible"}
     else:
         ctx = {}
     p = base

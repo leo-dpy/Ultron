@@ -1,0 +1,20 @@
+{% macro kev_bloc(kev) -%}
+<h2 class="eye">Exploitées activement <span class="tag red">CISA</span></h2>
+{% if kev.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
+  {% for v in kev.valeur %}
+  <a href="https://nvd.nist.gov/vuln/detail/{{ v.cve }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
+    <span class="row between" style="gap:8px"><span class="num" style="font-size:12px">{{ v.cve }}</span><span class="row" style="gap:6px">{% if v.rancon %}<span class="tag red" style="font-size:9px;padding:3px 6px">Rançongiciel</span>{% endif %}<span class="sub num" style="font-size:11px">{{ v.date[8:10] }}/{{ v.date[5:7] }}</span></span></span>
+    <b style="font-size:13px;line-height:1.35">{{ v.produit }}</b>
+  </a>{% endfor %}</div>
+{% else %}<div class="sub warn">Indisponible (CISA ne répond pas).</div>{% endif %}
+{%- endmacro %}
+{% macro cert_bloc(cert) -%}
+<h2 class="eye">CERT-FR <span class="tag blue">ANSSI</span></h2>
+{% if cert.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
+  {% for a in cert.valeur[:12] %}
+  <a href="{{ a.lien }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
+    <span class="row between" style="gap:8px"><span class="tag {{ 'red' if a.genre == 'Alerte' else '' }}" style="font-size:9px;padding:3px 6px">{{ a.genre }}</span><span class="sub num" style="font-size:11px">{{ a.date[8:10] }}/{{ a.date[5:7] }}</span></span>
+    <span style="font-size:13px;line-height:1.4">{{ a.titre }}</span>
+  </a>{% endfor %}</div>
+{% else %}<div class="sub warn">Indisponible (CERT-FR ne répond pas).</div>{% endif %}
+{%- endmacro %}

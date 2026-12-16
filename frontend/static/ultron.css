@@ -196,7 +196,7 @@ body.m{min-height:100%;height:auto}
 .m .theme{margin-top:6px}
 
 /* Barre de navigation fixe : icônes seules */
-.nav-m{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:min(358px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(5,1fr);
+.nav-m{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:min(358px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(6,1fr);
   background:var(--ring);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);isolation:isolate;box-shadow:var(--shadow)}
 .nav-m::before{content:'';position:absolute;inset:1px;clip-path:inherit;background:var(--card);z-index:-1}
 .nav-m a{display:flex;align-items:center;justify-content:center;min-height:50px;color:var(--tx2)}
@@ -309,3 +309,13 @@ body.m .mapp .card{flex-shrink:0}
 .m .domo-coul{flex-wrap:nowrap!important;gap:8px!important;justify-content:space-between}
 .m .domo-coul button{width:36px!important;height:36px!important;flex:0 0 36px}
 .logo svg{flex:0 0 auto}
+
+/* Dock : bord plus épais (distinct des cartes) ; onglet actif sobre sur mobile */
+:root{--dock-ring:#4A515C}[data-theme=light]{--dock-ring:#000}
+.dock-nav,.dock-ask,.nav-m{background:var(--dock-ring)}
+.dock-nav::before,.dock-ask::before,.nav-m::before{inset:2px}
+.nav-m a{position:relative;transition:color .15s}
+.nav-m a.on{color:var(--red-tx);background:transparent}
+.nav-m a.on::after{content:'';position:absolute;left:30%;right:30%;bottom:7px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
+.nav-m a+a{border-left-color:var(--line)}
+.m #brief .scroll,.m .veille-flux .scroll{overflow:visible}

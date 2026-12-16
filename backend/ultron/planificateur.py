@@ -3,6 +3,7 @@
 Heures (Paris) :
 - 07:30  relire l'Excel des candidatures (relances à jour sur l'accueil)
 - 08:00  chercher de nouvelles offres
+- 08:15  brief de veille cyber (failles + nouveautés tech)
 - 18:00  bourse, du lundi au vendredi : « pourquoi ça a bougé » + actus triées par impact
 Rattrapage seulement dans les 3 h suivant l'heure prévue (pas de rafale au redémarrage).
 """
@@ -19,8 +20,9 @@ log = logging.getLogger("ultron.planificateur")
 
 
 def _taches() -> list[tuple[str, str, bool, Callable[[], int]]]:
-    from .pages import bourse, candidatures
+    from .pages import bourse, candidatures, veille
     out = [("recherche_offres", "08:00", False, candidatures.lancer_recherche),
+           ("veille_brief", "08:15", False, veille.lancer_brief),
            ("bourse_pourquoi", "18:00", True, bourse.lancer_pourquoi),
            ("bourse_actus", "18:05", True, bourse.lancer_actus)]
     if config.EXCEL_URI:

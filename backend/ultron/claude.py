@@ -34,6 +34,7 @@ MODES: dict[str, Mode] = {
                   "Bash(./tools/get_match_stats.sh:*)", "WebSearch")),
     "domotique": Mode("domotique", "JARVIS", ("Bash(./tools/switchbot.sh:*)",)),
     "bourse": Mode("bourse", "FRIDAY", ("Bash(./tools/etf.sh:*)", "WebSearch", "WebFetch")),
+    "veille": Mode("veille", "ULTRON", ("WebSearch", "WebFetch")),
 }
 
 _SEM = asyncio.Semaphore(2)   # pas plus de 2 Claude en même temps (quota Pro, RAM du CT)

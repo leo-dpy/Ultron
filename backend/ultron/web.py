@@ -148,7 +148,7 @@ def service_worker() -> Response:
 # --- Demander à Ultron / Vision / Jarvis / Friday ---------------------------
 
 ROUTES_MSG = {"foot": "Ultron a passé la main à Vision (football).", "bourse": "Ultron a passé la main à Friday (bourse).",
-              "domotique": "Ultron a passé la main à Jarvis (domotique).", "candidatures": ""}
+              "domotique": "Ultron a passé la main à Jarvis (domotique).", "candidatures": "", "veille": ""}
 ESSAIS = ["Quelles relances je dois faire ?", "Analyse le prochain match de Lille", "Pourquoi mon ETF a bougé ?",
           "Qu'est-ce que j'ai demain ?", "Météo de demain ?"]
 
@@ -159,7 +159,7 @@ async def demander(request: Request, question: str = Form(...), mode: str = Form
     question = question.strip()[:2000]
     from .pages import candidatures as cand
     choix = {"accueil": "auto", "cand": "candidatures"}.get(mode, mode)
-    m = demandes.router(question, choix if choix in ("auto", "candidatures", "foot", "bourse", "domotique") else "auto")
+    m = demandes.router(question, choix if choix in ("auto", "candidatures", "foot", "bourse", "domotique", "veille") else "auto")
     if page_ == "candidatures":
         m = "candidatures"
     if m == "candidatures" and cand.contient_lien(question):
@@ -212,7 +212,7 @@ def ignorer_action(did: int, idx: int) -> HTMLResponse:
 
 
 # Pages
-from .pages import accueil, bourse, candidatures, domotique, football  # noqa: E402
+from .pages import accueil, bourse, candidatures, domotique, football, veille  # noqa: E402
 
-for mod in (accueil, candidatures, football, domotique, bourse):
+for mod in (accueil, candidatures, football, domotique, bourse, veille):
     app.include_router(mod.router)

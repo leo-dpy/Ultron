@@ -1,0 +1,12 @@
+{% extends "m/base.html" %}
+{% import "partials/ui.html" as ui %}
+{% import "partials/veille_flux.html" as vf %}
+{% block title %}Ultron · Veille cyber{% endblock %}
+{% block main %}
+<header style="padding:0 4px"><h1 class="row" style="font:700 26px var(--fh);gap:10px">Veille cyber <span class="tag red">Ultron</span></h1>
+  <div class="sub" style="margin-top:6px">Failles importantes et nouveautés tech</div></header>
+{{ ui.ask_m('ULTRON', 'veille', 'veille') }}
+<section class="card" id="brief">{% include "partials/veille_brief.html" %}</section>
+<section class="card veille-flux">{{ vf.kev_bloc(kev) }}</section>
+<section class="card veille-flux">{{ vf.cert_bloc(cert) }}</section>
+{% endblock %}
