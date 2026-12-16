@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -45,6 +47,7 @@ FLUX_ACTUS = [   # actus cyber et tech (une source en panne est simplement ignor
     ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
 ]
 ATOM = "{http://www.w3.org/2005/Atom}"
+PARIS = ZoneInfo("Europe/Paris")
 
 
 def _un_flux(nom: str, url: str) -> list[dict]:
@@ -59,7 +62,8 @@ def _un_flux(nom: str, url: str) -> list[dict]:
             lien = l.get("href", "")
         brut = it.findtext("pubDate") or it.findtext(ATOM + "updated") or it.findtext(ATOM + "published") or ""
         try:
-            quand = parsedate_to_datetime(brut).strftime("%Y-%m-%dT%H:%M") if "," in brut else brut[:16]
+            quand = (parsedate_to_datetime(brut).astimezone(PARIS).strftime("%Y-%m-%dT%H:%M") if "," in brut
+                     else datetime.fromisoformat(brut.replace("Z", "+00:00")).astimezone(PARIS).strftime("%Y-%m-%dT%H:%M"))
         except (TypeError, ValueError):
             quand = ""
         if titre:
