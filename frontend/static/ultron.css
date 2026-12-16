@@ -319,3 +319,7 @@ body.m .mapp .card{flex-shrink:0}
 .nav-m a.on::after{content:'';position:absolute;left:30%;right:30%;bottom:7px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
 .nav-m a+a{border-left-color:var(--line)}
 .m #brief .scroll,.m .veille-flux .scroll{overflow:visible}
+/* Dock PC : même onglet actif que sur mobile (texte rouge + trait, pas de fond plein) */
+.dock-nav a{position:relative;transition:color .15s}
+.dock-nav a.on{color:var(--red-tx);background:transparent;border-left-color:var(--line)}
+.dock-nav a.on::after{content:'';position:absolute;left:22%;right:22%;bottom:6px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
