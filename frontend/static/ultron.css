@@ -323,3 +323,6 @@ body.m .mapp .card{flex-shrink:0}
 .dock-nav a{position:relative;transition:color .15s}
 .dock-nav a.on{color:var(--red-tx);background:transparent;border-left-color:var(--line)}
 .dock-nav a.on::after{content:'';position:absolute;left:22%;right:22%;bottom:6px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
+.onglets-f .btn{text-transform:none;letter-spacing:0;min-height:30px}
+.onglets-f .btn[aria-selected=true]{background:var(--red);color:#fff}
+.m .veille-flux .scroll{max-height:none}

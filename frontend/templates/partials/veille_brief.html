@@ -18,7 +18,7 @@
     </a>
     {% endfor %}</div>{% endif %}
   {% if brief.tech %}<div class="col" style="gap:8px">
-    <span class="eye" style="font-size:10px">Nouveautés tech</span>
+    <span class="eye" style="font-size:10px">Actus et tech</span>
     {% for t in brief.tech %}
     <a {% if t.lien %}href="{{ t.lien }}" target="_blank" rel="noopener"{% endif %} class="c8 col" style="gap:4px;padding:12px 14px;background:var(--surf);color:var(--tx)">
       <b style="font-size:14px;line-height:1.35">{{ t.titre }}</b>{% if t.resume %}<span class="sub" style="font-size:13px;line-height:1.5">{{ t.resume }}</span>{% endif %}

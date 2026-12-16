@@ -37,6 +37,58 @@ def _kev() -> list[dict]:
              "rancon": v.get("knownRansomwareCampaignUse") == "Known"} for v in lst]
 
 
+FLUX_ACTUS = [   # actus cyber et tech (une source en panne est simplement ignorée)
+    ("ZATAZ", "https://www.zataz.com/feed/"),
+    ("IT-Connect", "https://www.it-connect.fr/feed/"),
+    ("Korben", "https://korben.info/feed"),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/"),
+    ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews"),
+]
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def _un_flux(nom: str, url: str) -> list[dict]:
+    with httpx.Client(timeout=12, headers=UA, follow_redirects=True) as c:
+        r = c.get(url)
+        r.raise_for_status()
+    racine, out = ET.fromstring(r.content), []
+    for it in list(racine.iter("item")) + list(racine.iter(ATOM + "entry")):
+        titre = (it.findtext("title") or it.findtext(ATOM + "title") or "").strip()
+        lien = (it.findtext("link") or "").strip()
+        if not lien and (l := it.find(ATOM + "link")) is not None:
+            lien = l.get("href", "")
+        brut = it.findtext("pubDate") or it.findtext(ATOM + "updated") or it.findtext(ATOM + "published") or ""
+        try:
+            quand = parsedate_to_datetime(brut).strftime("%Y-%m-%dT%H:%M") if "," in brut else brut[:16]
+        except (TypeError, ValueError):
+            quand = ""
+        if titre:
+            out.append({"titre": titre, "lien": lien, "quand": quand, "source": nom})
+    return out[:10]
+
+
+def _actus() -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+    out: list[dict] = []
+    with ThreadPoolExecutor(len(FLUX_ACTUS)) as ex:
+        for lst in ex.map(lambda f: _sur(f), FLUX_ACTUS):
+            out += lst
+    if not out:
+        raise RuntimeError("aucun flux d'actus joignable")
+    return sorted(out, key=lambda x: x["quand"], reverse=True)[:25]
+
+
+def _sur(f: tuple[str, str]) -> list[dict]:
+    try:
+        return _un_flux(*f)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def actus() -> Donnee:
+    return obtenir("veille:actus", 1800, "flux RSS", _actus)
+
+
 def cert_fr() -> Donnee:
     return obtenir("veille:certfr", 1800, "CERT-FR", _cert)
 

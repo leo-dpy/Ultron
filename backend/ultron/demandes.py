@@ -220,8 +220,8 @@ def prompt_libre(mode: str, page: str, question: str) -> str:
         ctx = contexte_candidatures()
     elif mode == "veille":
         from .collectors import veille
-        c, k = veille.cert_fr(), veille.kev()
-        ctx = {"cert_fr": c.valeur[:12] if c.ok else "indisponible", "cisa_kev_recents": k.valeur if k.ok else "indisponible"}
+        c, k, a = veille.cert_fr(), veille.kev(), veille.actus()
+        ctx = {"actus": a.valeur[:20] if a.ok else "indisponible", "cert_fr": c.valeur[:12] if c.ok else "indisponible", "cisa_kev_recents": k.valeur if k.ok else "indisponible"}
     else:
         ctx = {}
     p = base

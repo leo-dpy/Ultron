@@ -22,7 +22,7 @@ def _ctx() -> dict:
     d = demandes.lire(int(did)) if did else None
     v = db.reglage("veille:brief")
     return {"brief": json.loads(v) if v else None, "db": d if d and d["statut"] != "fini" else None,
-            "cert": veille.cert_fr(), "kev": veille.kev()}
+            "cert": veille.cert_fr(), "kev": veille.kev(), "actus": veille.actus()}
 
 
 @router.get("/veille", response_class=HTMLResponse)
@@ -31,21 +31,24 @@ def page(request: Request) -> HTMLResponse:
 
 
 def _donnees() -> str:
-    c, k = veille.cert_fr(), veille.kev()
-    return json.dumps({"cert_fr": c.valeur[:12] if c.ok else "indisponible",
+    c, k, a = veille.cert_fr(), veille.kev(), veille.actus()
+    return json.dumps({"actus_cyber_tech": [{"titre": x["titre"], "source": x["source"], "quand": x["quand"], "lien": x["lien"]}
+                                            for x in a.valeur[:20]] if a.ok else "indisponible",
+                       "cert_fr": c.valeur[:12] if c.ok else "indisponible",
                        "cisa_kev_recents": k.valeur if k.ok else "indisponible",
                        "date": db.now_iso()[:10]}, ensure_ascii=False)
 
 
-PROMPT_BRIEF = """Fais le brief de veille cyber du jour pour Léo. Données d'Ultron (CERT-FR, CISA KEV) :
+PROMPT_BRIEF = """Fais le brief de veille cyber du jour pour Léo. Données d'Ultron (actus des sites cyber/tech, CERT-FR, CISA KEV) :
 {donnees}
-Complète avec WebSearch (48 dernières heures) : failles majeures et nouveautés tech/sécu.
+Complète avec WebSearch (48 dernières heures). Une vraie veille, pas seulement des failles : attaques et fuites marquantes,
+failles majeures, nouveaux outils, IA et sécu, cloud, réglementation (NIS2, RGPD), annonces tech utiles à un étudiant cyber.
 Réponds UNIQUEMENT par un bloc ```json :
 {{"phrase":"l'essentiel du jour en 1 phrase (25 mots max)",
  "failles":[{{"titre":"...","cve":"CVE-... ou vide","produit":"...","gravite":"Critique|Haute|Moyenne","exploitee":true,
    "quoi_faire":"1 phrase","source":"site","lien":"https://..."}}],
  "tech":[{{"titre":"...","resume":"1 phrase","source":"site","lien":"https://..."}}]}}
-Au plus 5 failles (les plus graves d'abord) et 4 actus tech. Gravité : seulement celle d'une source, sinon "Moyenne" et dis « à vérifier » dans quoi_faire."""
+Au plus 4 failles (les plus graves d'abord) et 5 actus (attaques, outils, tech, réglementation) dans "tech". Gravité : seulement celle d'une source, sinon "Moyenne" et dis « à vérifier » dans quoi_faire."""
 
 
 def lancer_brief() -> int:

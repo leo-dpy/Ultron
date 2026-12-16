@@ -35,6 +35,7 @@ def reste() -> None:
     from .collectors import veille
     veille.cert_fr()
     veille.kev()
+    veille.actus()
     agenda.semaine(db.now_local().date())
     from . import menage
     menage.du_jour()

@@ -1,5 +1,5 @@
-{% macro kev_bloc(kev) -%}
-<h2 class="eye">Exploitées activement <span class="tag red">CISA</span></h2>
+{% macro kev_bloc(kev, titre=True) -%}
+{% if titre %}<h2 class="eye">Exploitées activement <span class="tag red">CISA</span></h2>{% else %}<p class="sub" style="font-size:12px">Failles réellement utilisées par des attaquants (liste de la CISA, l'agence cyber américaine, valable partout).</p>{% endif %}
 {% if kev.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
   {% for v in kev.valeur %}
   <a href="https://nvd.nist.gov/vuln/detail/{{ v.cve }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
@@ -8,8 +8,8 @@
   </a>{% endfor %}</div>
 {% else %}<div class="sub warn">Indisponible (CISA ne répond pas).</div>{% endif %}
 {%- endmacro %}
-{% macro cert_bloc(cert) -%}
-<h2 class="eye">CERT-FR <span class="tag blue">ANSSI</span></h2>
+{% macro cert_bloc(cert, titre=True) -%}
+{% if titre %}<h2 class="eye">CERT-FR <span class="tag blue">ANSSI</span></h2>{% else %}<p class="sub" style="font-size:12px">Alertes et avis de l'ANSSI, l'agence cyber française.</p>{% endif %}
 {% if cert.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
   {% for a in cert.valeur[:12] %}
   <a href="{{ a.lien }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
@@ -17,4 +17,23 @@
     <span style="font-size:13px;line-height:1.4">{{ a.titre }}</span>
   </a>{% endfor %}</div>
 {% else %}<div class="sub warn">Indisponible (CERT-FR ne répond pas).</div>{% endif %}
+{%- endmacro %}
+{% macro actus_bloc(actus) -%}
+<h2 class="eye">Actus cyber et tech</h2>
+{% if actus.ok %}<div class="scroll col" style="gap:6px;flex:1;min-height:0">
+  {% for a in actus.valeur[:15] %}
+  <a href="{{ a.lien }}" target="_blank" rel="noopener" class="c5 col" style="gap:3px;padding:9px 12px;background:var(--surf);color:var(--tx)">
+    <span class="row between" style="gap:8px"><span class="sub" style="font:700 10px var(--fh);letter-spacing:.1em;text-transform:uppercase">{{ a.source }}</span><span class="sub num" style="font-size:11px">{{ a.quand[8:10] }}/{{ a.quand[5:7] }}{{ ' ' ~ a.quand[11:16] if a.quand|length > 11 }}</span></span>
+    <span style="font-size:13px;line-height:1.4;font-weight:600">{{ a.titre }}</span>
+  </a>{% endfor %}</div>
+{% else %}<div class="sub warn">Indisponible (aucun site d'actus ne répond).</div>{% endif %}
+{%- endmacro %}
+{% macro failles_bloc(kev, cert) -%}
+<h2 class="eye">Failles
+  <span role="tablist" aria-label="Source" class="row onglets-f" style="gap:4px">
+    <button type="button" role="tab" class="btn btn-s" aria-selected="true" data-f="kev" title="Agence cyber américaine : failles réellement exploitées par des attaquants, partout dans le monde">Exploitées</button>
+    <button type="button" role="tab" class="btn btn-s" aria-selected="false" data-f="cert" title="ANSSI, l'agence cyber française : alertes et avis">CERT-FR</button>
+  </span></h2>
+<div data-fz="kev" class="col" style="gap:10px;flex:1;min-height:0">{{ kev_bloc(kev, False) }}</div>
+<div data-fz="cert" class="col" style="gap:10px;flex:1;min-height:0" hidden>{{ cert_bloc(cert, False) }}</div>
 {%- endmacro %}
