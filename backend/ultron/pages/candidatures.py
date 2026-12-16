@@ -519,6 +519,8 @@ def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
     async def apres(did: int, res: claude.Resultat) -> None:
         if not res.texte.strip().startswith("OK"):
             db.run("UPDATE demandes SET statut='erreur' WHERE id=?", did)
+        else:
+            lancer_lecture_excel()             # relit l'Excel : la page affiche tout de suite le nouvel état
         for f in (TRAVAIL / f"{num}.json", TRAVAIL / f"{num}.xlsx"):
             f.unlink(missing_ok=True)
 
