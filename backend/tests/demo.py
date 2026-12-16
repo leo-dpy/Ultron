@@ -55,11 +55,17 @@ def seed() -> None:
         j = auj + timedelta(days=k)
         for lg in ("fra.1", "eng.1", "esp.1", "ger.1", "uefa.champions", "uefa.europa", "uefa.europa.conf", "ita.1"):
             put(f"espn:sb:{lg}:{j:%Y%m%d}", [])
+        put(f"espn:sb:all:{j:%Y%m%d}", [])
     for m in l1:
         k = f"espn:sb:fra.1:{m['debut'][:10].replace('-', '')}"
         put(k, (db.cache_get(k) or ([], ""))[0] + [m])
     liv, mci = eq("Liverpool", "Liverpool", "LIV", "#C8102E", eid="364"), eq("Manchester City", "Man City", "MCI", "#6CABDD", dom=False, eid="382")
     put(f"espn:sb:eng.1:{j1:%Y%m%d}", [match("501", "eng.1", j1, "17:30", liv, mci)])
+    mam = eq("Mamelodi Sundowns", "Sundowns", "MAM", "#F5C400", dom=False, eid="9001")
+    put(f"espn:sb:all:{auj:%Y%m%d}", [match("901", "", auj, "18:00", psg, mam),                    # coupe hors liste, PSG suivi
+                                      match("902", "", auj, "21:00", eq("Real Betis", "Betis", "BET", "#00954C"), mam, suivi=False)])
+    put("espn:lg:901", {"slug": "fifa.intercontinental_cup", "nom": "Intercontinental Cup"})
+    put("espn:lg:902", {"slug": "esp.copa_del_rey", "nom": "Copa del Rey"})
     tab = [("Paris Saint-Germain", "PSG", 35, "+19", "Champions League"), ("Marseille", "Marseille", 27, "+11", "Champions League"),
            ("Lens", "Lens", 26, "+8", "Champions League"), ("Lille", "Lille", 24, "+6", "Champions League Qualifiers"),
            ("Monaco", "Monaco", 23, "+5", "Europa League"), ("Nice", "Nice", 21, "+3", "Conference League Qualifiers"),

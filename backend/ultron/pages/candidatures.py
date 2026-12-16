@@ -175,6 +175,13 @@ def mes_candidatures() -> list[dict]:
             continue
         out.insert(0, {"cle": k, "entreprise": o["entreprise"], "poste": o["titre"], "lieu": o["lieu"],
                        "statut": _statut_affiche(o.get("suivi") or "Candidaté", k in retards), "excel": None, "offre": o})
+    for c in out:                                           # date du refus (« Refus (16/12/2026) » dans l'Excel)
+        c["refus_le"] = ""
+        if c["statut"] == "Refusé":
+            t = str((c["excel"] or {}).get("reponse", ""))
+            mo = re.search(r"(\d{2})/(\d{2})/\d{4}", t) or re.search(r"\d{4}-(\d{2})-(\d{2})", t)
+            if mo:
+                c["refus_le"] = f"{mo.group(1)}/{mo.group(2)}" if "/" in mo.group(0) else f"{mo.group(2)}/{mo.group(1)}"
     ordre = {"Retard": 0, "Entretien": 1, "Candidaté": 2, "?": 3, "Refusé": 4}
     out.sort(key=lambda c: ordre.get(c["statut"], 3))
     return out

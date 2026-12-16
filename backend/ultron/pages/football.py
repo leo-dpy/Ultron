@@ -47,6 +47,11 @@ def trouver(ligue: str, mid: str, jour: str = "") -> dict | None:
     m = next((m for m in ms if m["id"] == mid), None)
     if m:
         return m
+    for k in range(-1, 7):                                  # match d'une autre compétition (tableau « toutes »)
+        d = espn.matchs_toutes(auj + timedelta(days=k))
+        m = next((x for x in (d.valeur or []) if d.ok and x["id"] == mid), None)
+        if m:
+            return espn.resoudre(m) or dict(m, ligue=ligue, ligue_nom=espn.nom_ligue(ligue))
     if jour:
         d = espn.matchs(ligue, date.fromisoformat(jour[:10]))
         for m in d.valeur or []:
@@ -58,6 +63,8 @@ def trouver(ligue: str, mid: str, jour: str = "") -> dict | None:
 
 def _equipe_stats(ligue: str, eq: dict) -> dict:
     """Forme et moyennes sur les 5 derniers matchs (ESPN : buts, tirs, cadrés, possession)."""
+    if ligue not in espn.LIGUES:
+        ligue = "all"                                       # coupe nationale, Intercontinentale… : toutes compétitions
     cal = espn.calendrier_equipe(ligue, eq.get("id", "")) if eq.get("id") else None
     out = {"forme": [], "bm": None, "be": None, "tirs": None, "cadres": None, "poss": None, "source": cal}
     if not cal or not cal.ok:
@@ -98,7 +105,7 @@ def _rangs(ligue: str) -> dict:
 
 def _ctx_match(m: dict) -> dict:
     _purger_avis()
-    rangs = _rangs(m["ligue"]) if not m["ligue"].startswith("uefa") else {}
+    rangs = _rangs(m["ligue"]) if m["ligue"] in espn.LIGUES and not m["ligue"].startswith("uefa") else {}
     dom, ext = _equipe_stats(m["ligue"], m["dom"]), _equipe_stats(m["ligue"], m["ext"])
     did = db.reglage(f"avis_demande:{m['id']}")
     dem = demandes.lire(int(did)) if did else None
@@ -114,16 +121,16 @@ def _ctx_match(m: dict) -> dict:
 def page(request: Request, jour: str = "", comp: str = "", match: str = "", ligue: str = "", tous: int = 0) -> HTMLResponse:
     auj = db.now_local().date()
     comps = espn.competitions_page()
-    if ligue and not comp:
-        comp = ligue
     if comp not in comps:
         comp = "tout"                                        # par défaut : toutes les compétitions
     j = date.fromisoformat(jour) if jour else auj
-    ms, src = espn.matchs_periode(comps if comp == "tout" else [comp], j, 1 if jour else 7)
+    ms, src = espn.matchs_periode(comps if comp == "tout" else [comp], j, 1 if jour else 7, autres=comp == "tout")
     liste = ms if tous else [x for x in ms if x["suivi"]]
     sel = None
     if match:
         sel = next((x for x in ms if x["id"] == match), None) or (trouver(ligue or comp, match) if (ligue or comp) != "tout" else None)
+        if sel and sel["id"] not in {x["id"] for x in liste}:   # match cherché : ajouté à la liste, filtre gardé
+            liste = sorted(liste + [sel], key=lambda x: x["debut"])
     if not sel and liste:
         sel = next((x for x in liste if x["etat"] != "post"), liste[0])
     avis_ids = {r["match_id"] for r in db.rows("SELECT match_id FROM avis")}
@@ -244,6 +251,6 @@ def autre(request: Request, texte: str = Form(...)) -> HTMLResponse:
     if len(res) >= 1 and texte:
         m = res[0]
         resp = HTMLResponse("")
-        resp.headers["HX-Redirect"] = f"/football?comp={m['ligue']}&match={m['id']}&ligue={m['ligue']}&jour={m['debut'][:10]}&tous=1"
+        resp.headers["HX-Redirect"] = f"/football?match={m['id']}&ligue={m['ligue']}"
         return resp
     return HTMLResponse(_web().toast(f"Match introuvable chez ESPN pour « {texte[:60]} » (10 prochains jours)."))

@@ -309,3 +309,19 @@ def test_veille_cyber(c):
         r = c.get("/veille", headers={**h, "cookie": "ultron-vue="})
         assert r.status_code == 200 and "Brief du jour" in r.text and "/veille" in r.text
     assert "Veille" in c.get("/").text                                 # onglet dans le dock
+
+
+def test_football_autres_competitions_et_recherche(c):
+    auj, psg = db.now_local().date(), demo.eq("Paris Saint-Germain", "PSG", "PSG", "#3A6FD8", eid="160")
+    mam = demo.eq("Mamelodi Sundowns", "Sundowns", "MAM", "#F5C400", dom=False, eid="9001")
+    db.cache_put(f"espn:sb:all:{auj:%Y%m%d}", [demo.match("901", "", auj, "23:59", psg, mam),       # un test précédent vide le cache
+        demo.match("902", "", auj, "23:59", demo.eq("Real Betis", "Betis", "BET", "#00954C"), mam, suivi=False)], demo.AN)
+    db.cache_put("espn:lg:901", {"slug": "fifa.intercontinental_cup", "nom": "Intercontinental Cup"}, demo.AN)
+    db.cache_put("espn:lg:902", {"slug": "esp.copa_del_rey", "nom": "Copa del Rey"}, demo.AN)
+    page = c.get("/football?vue=web").text
+    assert "Intercontinental Cup" in page and "Betis" not in page          # mon équipe en coupe : oui ; le reste : non
+    r = c.post("/football/autre", data={"texte": "Betis"})
+    url = r.headers.get("HX-Redirect", "")
+    assert "match=902" in url and "tous=1" not in url and "comp=" not in url
+    page = c.get(url).text
+    assert "Betis" in page and "Intercontinental Cup" in page   # le match cherché est ajouté, filtre « mes équipes » gardé

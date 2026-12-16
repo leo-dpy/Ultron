@@ -5,7 +5,7 @@
 {% for c in cands %}
 <a href="/candidatures?sel={{ c.cle|urlencode }}" class="line c8 {{ 'ring' if c.statut in ('Retard', 'Refusé') }}" style="color:var(--tx);{{ '--rc:var(--amber);--rf:var(--surf);' if c.statut == 'Retard' }}{{ '--rc:var(--line);--rf:var(--bg);' if c.statut == 'Refusé' }}">
   <span style="min-width:0"><b style="{{ 'color:var(--tx2);font-weight:500' if c.statut == 'Refusé' }}">{{ c.entreprise }}</b>{% if c.statut != 'Refusé' and c.poste %}<span class="sub" style="display:block;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.poste }}</span>{% endif %}</span>
-  <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}</span>
+  <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
 </a>
 {% else %}<div class="sub" style="padding:0 4px">Rien à afficher : touche « Actualiser » pour lire l'Excel.</div>{% endfor %}
 {% else %}
@@ -20,7 +20,7 @@
     style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;min-height:46px;flex:0 0 auto;cursor:pointer;color:var(--tx);text-align:left;border:0;
       {% if on %}--rc:var(--red);--rf:var(--red-fill);{% elif c.statut == 'Retard' %}--rc:var(--amber-bg);--rf:var(--surf);{% elif c.statut == 'Refusé' %}background:transparent;{% else %}background:var(--surf);{% endif %}">
     <span style="font-size:14px;{{ 'color:var(--tx2)' if c.statut == 'Refusé' else 'font-weight:700' }}">{{ c.entreprise }}</span>
-    <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}</span>
+    <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
   </button>
   {% else %}<div class="sub">Rien à afficher : clique sur « Actualiser » pour lire l'Excel.</div>{% endfor %}
 </div>

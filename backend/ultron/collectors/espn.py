@@ -76,13 +76,21 @@ def _equipe(c: dict) -> dict:
     }
 
 
+def nom_ligue(ligue: str) -> str:
+    """Nom lisible : liste connue, sinon nom donné par ESPN (gardé en base), sinon le code."""
+    if not ligue or ligue in LIGUES:
+        return LIGUES.get(ligue, "")
+    from .. import db
+    return db.reglage(f"espn:nom:{ligue}") or ligue.split(".", 1)[-1].replace("_", " ").capitalize()
+
+
 def _match(e: dict, ligue: str) -> dict:
     comp = e["competitions"][0]
     eqs = sorted((_equipe(c) for c in comp.get("competitors", [])), key=lambda x: not x["domicile"])
     st = comp.get("status", {}).get("type", {})
     debut = datetime.fromisoformat(e["date"].replace("Z", "+00:00")).astimezone(config.TZ)
     return {
-        "id": str(e["id"]), "ligue": ligue, "ligue_nom": LIGUES.get(ligue, ligue),
+        "id": str(e["id"]), "ligue": ligue, "ligue_nom": nom_ligue(ligue),
         "debut": debut.isoformat(), "dom": eqs[0] if eqs else {}, "ext": eqs[1] if len(eqs) > 1 else {},
         "etat": st.get("state", "pre"),            # pre / in / post
         "statut": st.get("shortDetail", ""),
@@ -106,12 +114,45 @@ def matchs(ligue: str, jour: date) -> Donnee:
     return obtenir(cle, ttl, "ESPN", lambda: [_match(e, ligue) for e in _evenements(url)])
 
 
-def matchs_periode(ligues: list[str], debut: date, jours: int) -> tuple[list[dict], Donnee]:
-    """Tous les matchs de plusieurs ligues sur N jours : une requête par ligue et par jour, en parallèle."""
+def _ligue_de(mid: str) -> str:
+    """Code ESPN de la compétition d'un match vu dans le tableau « toutes compétitions »."""
+    def charger() -> dict:
+        lg = get_json(f"{SITE}/all/summary?event={mid}").get("header", {}).get("league", {}) or {}
+        return {"slug": lg.get("slug", ""), "nom": lg.get("shortName") or lg.get("name", "")}
+    d = obtenir(f"espn:lg:{mid}", 30 * 86400, "ESPN", charger)
+    if not d.ok or not d.valeur.get("slug"):
+        return ""
+    if d.valeur["nom"] and d.valeur["slug"] not in LIGUES:
+        from .. import db
+        if db.reglage(f"espn:nom:{d.valeur['slug']}") != d.valeur["nom"]:
+            db.set_reglage(f"espn:nom:{d.valeur['slug']}", d.valeur["nom"])
+    return d.valeur["slug"]
+
+
+def matchs_toutes(jour: date) -> Donnee:
+    """Tous les matchs du jour, toutes compétitions (coupes nationales, Intercontinentale…). Ligue non résolue."""
+    cle = f"espn:sb:all:{jour:%Y%m%d}"
+    auj = datetime.now(config.TZ).date()
+    ttl = 300 if jour == auj else 3600 if jour > auj else 6 * 3600
+    return obtenir(cle, ttl, "ESPN", lambda: [_match(e, "") for e in _evenements(f"{SITE}/all/scoreboard?dates={jour:%Y%m%d}")])
+
+
+def resoudre(m: dict) -> dict | None:
+    """Donne sa vraie compétition à un match du tableau « toutes compétitions »."""
+    if m.get("ligue"):
+        return m
+    lg = _ligue_de(m["id"])
+    return dict(m, ligue=lg, ligue_nom=nom_ligue(lg)) if lg else None
+
+
+def matchs_periode(ligues: list[str], debut: date, jours: int, autres: bool = False) -> tuple[list[dict], Donnee]:
+    """Tous les matchs de plusieurs ligues sur N jours : une requête par ligue et par jour, en parallèle.
+    autres=True : ajoute les matchs de mes équipes dans les autres compétitions (Coupe du Roi, Intercontinentale…)."""
     from concurrent.futures import ThreadPoolExecutor
     taches = [(lg, debut + timedelta(days=k)) for lg in ligues for k in range(jours)]
     with ThreadPoolExecutor(max_workers=8) as ex:
         res = list(ex.map(lambda t: matchs(*t), taches))
+        extra = list(ex.map(matchs_toutes, [debut + timedelta(days=k) for k in range(jours)])) if autres else []
     tous: list[dict] = []
     derniere = Donnee(source="ESPN")
     for d in res:
@@ -120,13 +161,21 @@ def matchs_periode(ligues: list[str], debut: date, jours: int) -> tuple[list[dic
             derniere = d
         elif not derniere.ok:
             derniere = d
+    vus = {m["id"] for m in tous}
+    for d in extra:
+        for m in (d.valeur or []) if d.ok else []:
+            if m["suivi"] and m["id"] not in vus:
+                m = resoudre(m)
+                if m:
+                    tous.append(m)
+                    vus.add(m["id"])
     tous.sort(key=lambda m: m["debut"])
     return tous, derniere
 
 
 def prochains_suivis(ligues: list[str], jours: int = 14) -> list[dict]:
     """Prochains matchs (pas encore joués) des équipes suivies, toutes ligues confondues."""
-    ms, _ = matchs_periode(ligues, datetime.now(config.TZ).date(), jours)
+    ms, _ = matchs_periode(ligues, datetime.now(config.TZ).date(), jours, autres=True)
     return [m for m in ms if m["suivi"] and m["etat"] != "post"]
 
 
@@ -237,6 +286,10 @@ def trouver_match(texte: str, jours: int = 10) -> list[dict]:
         return []
     debut = datetime.now(config.TZ).date() - timedelta(days=1)
     tous, _ = matchs_periode(list(LIGUES), debut, jours)
+    ids = {m["id"] for m in tous}
+    for k in range(jours):
+        d = matchs_toutes(debut + timedelta(days=k))
+        tous += [m for m in (d.valeur or []) if d.ok and m["id"] not in ids]
     score = []
     for m in tous:
         noms = norm(m["dom"].get("nom", "") + " " + m["ext"].get("nom", ""))
@@ -244,4 +297,4 @@ def trouver_match(texte: str, jours: int = 10) -> list[dict]:
         if n:
             score.append((n, m))
     score.sort(key=lambda x: (-x[0], x[1]["debut"]))
-    return [m for _, m in score[:5]]
+    return [r for r in (resoudre(m) for _, m in score[:5]) if r]
