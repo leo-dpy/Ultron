@@ -106,7 +106,7 @@ def test_candidater_lettre_envoye(c):
     assert "J'ai envoyé" in c.get(f"/candidatures/offre/{oid}").text
     assert "Récap à valider" in c.get(f"/candidatures/offre/{oid}/recap").text
     r = c.post(f"/candidatures/offre/{oid}/envoye")
-    assert "ligne Excel à recopier" in r.text
+    assert "à reporter dans" in r.text
     assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "candidatee"
     assert db.row("SELECT count(*) n FROM relances WHERE offre_id=?", oid)["n"] == 2
 

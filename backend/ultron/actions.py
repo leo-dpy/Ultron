@@ -76,14 +76,18 @@ def executer(a: dict) -> str:
         db.run("UPDATE offres SET suivi=?, maj_le=datetime('now') WHERE lower(entreprise)=lower(?)", a.get("statut", ""), ent)
         db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", ent.lower(), "recap",
                "Validé : " + recap(a))
-        return "Validé" + ("" if config.EXCEL_WRITE else " · à reporter dans l'Excel")
+        from .pages.candidatures import ecrire_excel
+        return "Validé" + ecrire_excel([{"op": "statut", "entreprise": ent, "statut": a.get("statut", ""),
+                                         "date": a.get("date"), "detail": a.get("detail", "")}], ent)
     if t == "relance_faite":
         db.run("UPDATE relances SET faite=? WHERE lower(entreprise)=lower(?) AND faite='' "
                "AND id=(SELECT min(id) FROM relances WHERE lower(entreprise)=lower(?) AND faite='')",
                a.get("date", db.now_iso()[:10]), a.get("entreprise", ""), a.get("entreprise", ""))
         db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", a.get("entreprise", "").lower(), "recap",
                "Validé : " + recap(a))
-        return "Relance notée" + ("" if config.EXCEL_WRITE else " · à reporter dans l'Excel")
+        from .pages.candidatures import ecrire_excel
+        return "Relance notée" + ecrire_excel([{"op": "relance", "entreprise": a.get("entreprise", ""),
+                                                "date": a.get("date") or db.now_iso()[:10]}], a.get("entreprise", ""))
     raise ValueError("action inconnue")
 
 

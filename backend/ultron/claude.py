@@ -35,6 +35,9 @@ MODES: dict[str, Mode] = {
     "domotique": Mode("domotique", "JARVIS", ("Bash(./tools/switchbot.sh:*)",)),
     "bourse": Mode("bourse", "FRIDAY", ("Bash(./tools/etf.sh:*)", "WebSearch", "WebFetch")),
     "veille": Mode("veille", "ULTRON", ("WebSearch", "WebFetch")),
+    # écriture Excel : lecture du fichier, script local, un seul envoi (rien d'autre)
+    "excel": Mode("excel", "ULTRON", (f"{MS365}read_resource", f"{MS365}sharepoint_update_file",
+                                      "Bash(./tools/excel_maj.sh:*)")),
 }
 
 _SEM = asyncio.Semaphore(2)   # pas plus de 2 Claude en même temps (quota Pro, RAM du CT)

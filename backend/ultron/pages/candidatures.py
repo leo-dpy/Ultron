@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import zipfile
 from datetime import date, timedelta
 from pathlib import Path
@@ -492,13 +493,37 @@ def recap_envoi(request: Request, oid: int) -> HTMLResponse:
                            ecriture=config.EXCEL_WRITE)
 
 
-PROMPT_ECRIRE = """Ajoute UNE ligne dans l'Excel « Suivi de Candidatures.xlsx » de Léo (OneDrive), feuille « {feuille} ».
-Procédure obligatoire : 1) relis le fichier juste avant ; 2) n'ajoute que cette ligne, à la suite de la dernière ligne remplie,
-sans toucher au reste (mise en forme, liens, listes déroulantes, autres feuilles) ; 3) relis le fichier pour vérifier ;
-4) ne supprime ni ne recrée JAMAIS le fichier. Si quelque chose ne va pas, n'écris rien et explique pourquoi.
-Identifiant : {uri}
-Ligne : {ligne}
-Termine par une phrase : « Ligne N ajoutée » ou « Rien écrit : raison »."""
+PROMPT_ECRIRE = """Mets à jour l'Excel « Suivi de Candidatures.xlsx » de Léo (OneDrive) avec des modifications qu'il a validées.
+Procédure stricte, dans cet ordre :
+1) read_resource avec l'URI {uri}?as=file : tu obtiens le chemin du fichier téléchargé et sa « version ».
+2) Lance ./tools/excel_maj.sh "<chemin téléchargé>" {num}
+   Le script applique lui-même les modifications et affiche un JSON.
+3) Si "ok" est false : n'envoie rien, réponds « Rien écrit : <raison> ».
+4) Sinon un seul sharepoint_update_file : driveId et itemId tirés de l'URI {uri} (file:///<driveId>/<itemId>),
+   contentBase64 = la valeur "reference" du JSON telle quelle, expectedBytes = "octets", ifVersion = la version lue en 1.
+5) Réponds en une ligne : « OK : » suivi des éléments de "fait », ou « Rien écrit : raison »."""
+
+
+def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
+    """Lance l'écriture dans l'Excel (si activée). Renvoie le bout de toast à afficher."""
+    if not (config.EXCEL_WRITE and config.EXCEL_URI):
+        return " · à reporter dans l'Excel"
+    from ..excel_maj import TRAVAIL
+    TRAVAIL.mkdir(parents=True, exist_ok=True)
+    num = time.time_ns() // 1000                                # numéro unique des fichiers de travail
+    (TRAVAIL / f"{num}.json").write_text(json.dumps(ops, ensure_ascii=False), encoding="utf-8")
+
+    async def apres(did: int, res: claude.Resultat) -> None:
+        if not res.texte.strip().startswith("OK"):
+            db.run("UPDATE demandes SET statut='erreur' WHERE id=?", did)
+        for f in (TRAVAIL / f"{num}.json", TRAVAIL / f"{num}.xlsx"):
+            f.unlink(missing_ok=True)
+
+    did = demandes.creer("excel", f"excel_ecrire:{num}", f"Excel · {libelle}",
+                         PROMPT_ECRIRE.format(uri=config.EXCEL_URI, num=num), apres)
+    if k:
+        db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "demande", str(did))
+    return " · Excel en cours de mise à jour"
 
 
 @router.post("/candidatures/offre/{oid}/envoye", response_class=HTMLResponse)
@@ -513,21 +538,17 @@ def envoye(request: Request, oid: int) -> HTMLResponse:
         db.run("INSERT INTO relances (entreprise, offre_id, numero, date_prevue) VALUES (?,?,?,?)", o["entreprise"], oid, n, d.isoformat())
         db.run("INSERT INTO evenements (titre, debut, detail) VALUES (?,?,?)", f"Relance {n} · {o['entreprise']}", f"{d}T10:00", "ajoutée par Ultron")
     feuille = "Alternances" if "altern" in (o["type"] or "").lower() else "Stages"
-    ligne = {"entreprise": o["entreprise"], "poste": o["titre"], "lieu": o["lieu"], "date_candidature": auj.strftime("%d/%m/%Y"),
-             "statut": "Candidaté", "relance_1": r1.strftime("%d/%m/%Y"), "relance_2": r2.strftime("%d/%m/%Y"), "lien": o["url"]}
+    ligne = {"entreprise": o["entreprise"], "poste": o["titre"], "date": auj.isoformat(),
+             "relance_1": r1.isoformat(), "relance_2": r2.isoformat(), "lien": o["url"]}
     k = cle(o["entreprise"])
     db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "ultron",
            f"Candidature enregistrée le {auj:%d/%m}. Relances au planning : {r1:%d/%m} et {r2:%d/%m}.")
-    if config.EXCEL_WRITE and config.EXCEL_URI:
-        did = demandes.creer("candidatures", f"excel_ecrire:{oid}", f"Excel · {o['entreprise']}",
-                             PROMPT_ECRIRE.format(feuille=feuille, uri=config.EXCEL_URI, ligne=json.dumps(ligne, ensure_ascii=False)))
-        db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "demande", str(did))
-        msg = "Candidature enregistrée · écriture dans l'Excel en cours"
-    else:
-        txt = " | ".join(f"{v}" for v in ligne.values())
+    suite = ecrire_excel([{"op": "ajouter", "feuille": feuille, "ligne": ligne}], o["entreprise"], k)
+    if "reporter" in suite:
+        txt = " | ".join(str(v) for v in (auj.strftime("%d/%m/%Y"), o["titre"], o["entreprise"], "Candidaté", o["url"]))
         db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "ultron",
-               f"Écriture Excel désactivée (test T3 pas encore validé). Ligne à recopier dans l'onglet « {feuille} » :\n```brouillon\n{txt}\n```")
-        msg = "Candidature enregistrée · ligne Excel à recopier (dans le chat)"
+               f"Écriture Excel désactivée. Ligne à recopier dans l'onglet « {feuille} » :\n```brouillon\n{txt}\n```")
+    msg = "Candidature enregistrée" + suite
     resp = HTMLResponse(_web().toast(msg))
     resp.headers["HX-Trigger"] = json.dumps({"ultron-offres": "", "ultron-maj": ""})
     resp.headers["HX-Redirect"] = f"/candidatures?sel={k}"

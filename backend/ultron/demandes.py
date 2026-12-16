@@ -87,6 +87,7 @@ def creer_local(mode: str, page: str, question: str, reponse: str, erreur: bool 
 
 
 BOUCLE: asyncio.AbstractEventLoop | None = None
+_VERROU_EXCEL = asyncio.Lock()
 
 
 def memoriser_boucle() -> None:
@@ -103,7 +104,11 @@ async def _executer(did: int, mode: str, prompt: str,
         db.run("UPDATE demandes SET etapes=? WHERE id=?", json.dumps(et, ensure_ascii=False), did)
 
     try:
-        res = await claude.lancer(mode, prompt, etape, modele)
+        if mode == "excel":                     # une écriture Excel à la fois
+            async with _VERROU_EXCEL:
+                res = await claude.lancer(mode, prompt, etape, modele)
+        else:
+            res = await claude.lancer(mode, prompt, etape, modele)
     except Exception as e:  # noqa: BLE001
         log.exception("demande %s", did)
         res = claude.Resultat(erreur=f"Erreur interne : {e}")

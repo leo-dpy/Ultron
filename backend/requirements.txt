@@ -8,3 +8,4 @@ icalendar>=6,<8
 recurring-ical-events>=3,<4
 pypdf>=4,<6
 tapo
+openpyxl>=3.1,<4
