@@ -11,18 +11,18 @@
   {% else %}<div class="sub">Offre introuvable.</div>{% endif %}
 </div>
 {% else %}
-<header class="row between" style="align-items:flex-end;gap:12px;padding:0 4px">
+<header class="col" style="gap:12px;padding:0 4px">
   <div><h1 style="font:700 24px var(--fh)">Candidatures</h1>
     <div class="sub" style="margin-top:6px">{% if lu_le %}Excel lu le {{ lu_le[8:10] }}/{{ lu_le[5:7] }} à {{ lu_le[11:16] }}{% else %}Excel jamais lu{% endif %}</div></div>
-  <span class="row" style="gap:6px">
-    <button class="btn btn-s" hx-post="/candidatures/actualiser" hx-target="#flottant" hx-swap="innerHTML">Actualiser</button>
+  <span class="row" style="gap:8px">
+    <button class="btn" style="flex:1" hx-post="/candidatures/actualiser" hx-target="#flottant" hx-swap="innerHTML">Actualiser</button>
     <form hx-post="/candidatures/cv" hx-encoding="multipart/form-data" hx-target="#toast" hx-trigger="change" style="display:contents">
-      <label class="btn btn-s {{ 'btn-r' if not (cv and cv.lisible) }}" style="cursor:pointer">{{ 'Modifier le CV' if cv and cv.lisible else 'Ajouter mon CV' }}
+      <label class="btn {{ 'btn-r' if not (cv and cv.lisible) }}" style="cursor:pointer;flex:1">{{ 'Modifier le CV' if cv and cv.lisible else 'Ajouter mon CV' }}
         <input type="file" name="fichier" accept=".pdf,.docx,.txt,.md" class="sr"></label>
     </form>
   </span>
 </header>
-{{ ui.ask_m('ULTRON', 'candidatures', 'candidatures', "Demander à Ultron, ou coller le lien d'une offre") }}
+{{ ui.ask_m('ULTRON', 'candidatures', 'candidatures', "Question ou lien d'offre…") }}
 <div id="offres" class="col" style="gap:14px" hx-get="/candidatures/offres" hx-trigger="ultron-offres from:body, ultron-maj from:body" hx-swap="innerHTML">
   {% include "partials/cand_offres.html" %}
 </div>

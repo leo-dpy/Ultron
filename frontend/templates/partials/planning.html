@@ -26,9 +26,10 @@
   </div>
   {% if flash %}<div style="font-size:13px" class="{{ 'warn' if 'refusé' in flash else 'ok' }}">{{ '' if 'refusé' in flash else '✓ ' }}{{ flash }}</div>{% endif %}
 </section>
-<a href="/candidatures" class="card" style="flex-direction:row;align-items:center;gap:16px;color:var(--tx);padding:16px 20px;flex:0 0 auto">
+{% if not mobile %}<a href="/candidatures" class="card" style="flex-direction:row;align-items:center;gap:16px;color:var(--tx);padding:16px 20px;flex:0 0 auto">
   <span class="c6" style="width:42px;height:42px;flex:0 0 42px;background:var(--red-bg);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--red-tx)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M12 11v5M9.5 13.5h5"/></svg></span>
   <span style="flex:1"><span style="display:block;font-weight:700;font-size:15px">{% if n_offres %}{{ n_offres }} offre{{ 's' if n_offres > 1 }} pour toi{% else %}Aucune nouvelle offre{% endif %}</span>
     <span class="sub" style="display:block;margin-top:3px">{{ 'Alternance et stage · Lille' if mobile else "Colle le lien d'une offre dans « Demander à Ultron » pour l'ajouter" }}</span></span>
   <span class="btn">Voir</span>
 </a>
+{% endif %}

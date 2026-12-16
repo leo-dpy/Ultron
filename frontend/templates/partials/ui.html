@@ -65,7 +65,7 @@
 {%- endmacro %}
 
 {% macro ask_m(persona, mode, page, ph='') -%}
-{% set p = PER[persona] %}
+{% set p = PER[persona] %}{% set ph = ph or 'Demander à ' ~ persona|capitalize ~ '…' %}
 <form class="ask-m" hx-post="/demander" hx-target="#flottant" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) this.reset()">
   <span aria-hidden="true" class="d" style="background:{{ p[0] }};box-shadow:0 0 8px {{ p[0] }}"></span>
   <span aria-hidden="true" class="who" style="color:{{ p[0] }}">{{ persona }}</span>

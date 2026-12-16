@@ -7,6 +7,8 @@
     document.querySelectorAll('[data-set-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
     const ic = document.getElementById('favicon');
     if (ic) ic.href = '/static/icon-' + (t === 'light' ? 'light' : 'dark') + '.svg';
+    const tc = document.querySelector('meta[name=theme-color]');
+    if (tc) tc.content = t === 'light' ? '#FFFFFF' : '#07080A';
   }
   window.ultronTheme = setTheme;
   document.addEventListener('click', e => {
