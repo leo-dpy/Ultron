@@ -23,7 +23,7 @@
 <section class="card" style="gap:8px;padding:12px">
   {% for x in liste %}
   {% set on = m is defined and m and x.id == m.id %}
-  <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}#match" class="c8 match-m {{ 'ring' if on }}" style="{{ '--rc:var(--red-ring);--rf:var(--red-fill)' if on }}">
+  <a href="/football?comp={{ comp }}&match={{ x.id }}&ligue={{ x.ligue }}{{ '&jour=' ~ jour if jour }}{{ q }}#match" class="c8 match-m" style="{{ 'background:var(--line)' if on }}">
     <span class="col" style="gap:6px">
       <span class="row" style="font-weight:700;font-size:14px;gap:9px">{{ ui.crest(x.dom) }}{{ x.dom.court }}</span>
       <span class="row" style="font-weight:700;font-size:14px;gap:9px">{{ ui.crest(x.ext) }}{{ x.ext.court }}</span>

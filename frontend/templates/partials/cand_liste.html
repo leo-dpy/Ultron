@@ -15,15 +15,19 @@
   {% set TAGS = {'Refusé':'', 'Retard':'amber', 'Entretien':'green', 'Candidaté':'blue', '?':''} %}
   {% for c in cands %}
   {% set on = choix and choix.type == 'cand' and choix.c.cle == c.cle %}
-  <button class="c8 cand-item {{ 'ring' if on or c.statut == 'Retard' }}" data-cle="{{ c.cle }}" hx-get="/candidatures/fiche/{{ c.cle|urlencode }}" hx-target="#detail" hx-swap="innerHTML"
+  <button class="c8 cand-item {{ 'ring' if c.statut == 'Retard' }} {{ 'sel' if on }}" data-cle="{{ c.cle }}" hx-get="/candidatures/fiche/{{ c.cle|urlencode }}" hx-target="#detail" hx-swap="innerHTML"
     hx-on::after-request="document.querySelectorAll('.cand-item').forEach(b=>b.classList.toggle('sel', b===this))"
     style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;min-height:46px;flex:0 0 auto;cursor:pointer;color:var(--tx);text-align:left;border:0;
-      {% if on %}--rc:var(--red);--rf:var(--red-fill);{% elif c.statut == 'Retard' %}--rc:var(--amber-bg);--rf:var(--surf);{% elif c.statut == 'Refusé' %}background:transparent;{% else %}background:var(--surf);{% endif %}">
+      {% if c.statut == 'Retard' %}--rc:var(--amber-bg);--rf:var(--surf);{% elif c.statut == 'Refusé' %}background:transparent;{% else %}background:var(--surf);{% endif %}">
     <span style="font-size:14px;{{ 'color:var(--tx2)' if c.statut == 'Refusé' else 'font-weight:700' }}">{{ c.entreprise }}</span>
     <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
   </button>
   {% else %}<div class="sub">Rien à afficher : clique sur « Actualiser » pour lire l'Excel.</div>{% endfor %}
 </div>
-<style>.cand-item.sel{--rc:var(--red)!important;--rf:var(--red-fill)!important;background:var(--red)!important}</style>
+<style>
+/* sélection : même effet pour toutes (fin cadre rouge biseauté, fond rouge léger), refusées comprises */
+.cand-item.sel{position:relative;isolation:isolate;background:var(--red)!important}
+.cand-item.sel::before{content:'';position:absolute;inset:1px;clip-path:inherit;background:var(--red-fill);z-index:-1}
+</style>
 
 {% endif %}
