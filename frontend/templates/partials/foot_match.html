@@ -14,7 +14,7 @@
     </div>{% endfor %}
     {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
   </section>
-  <section class="card" style="flex:0 0 auto;gap:8px;padding:16px 20px">
+  <section class="card" style="flex:1 0 auto;gap:8px;padding:16px 20px">
     <h2 class="eye">5 derniers matchs <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)"><span style="color:var(--red-soft)">{{ m.dom.court }}</span> · <span style="color:var(--blue)">{{ m.ext.court }}</span></span></h2>
     {% set lignes = [('Buts marqués', sdom.bm, sext.bm, ''), ('Buts encaissés', sdom.be, sext.be, ''), ('Tirs / match', sdom.tirs, sext.tirs, ''), ('Tirs cadrés / match', sdom.cadres, sext.cadres, ''), ('Possession', sdom.poss, sext.poss, '%')] %}
     {% for k, a, b, u in lignes %}
