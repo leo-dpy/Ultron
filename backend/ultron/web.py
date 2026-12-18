@@ -107,6 +107,7 @@ async def _demarrage() -> None:
         for t in ("offres", "relances", "evenements", "appareils"):
             con.execute(f"DROP TABLE IF EXISTS {t}")
         con.execute("DELETE FROM excel_lecture WHERE id <> (SELECT max(id) FROM excel_lecture)")
+        con.execute("DELETE FROM taches WHERE faite=1")          # plus de « cocher puis vider » : on supprime direct
         con.execute("DELETE FROM reglages WHERE cle LIKE 'lettre:%' OR cle LIKE 'avant_ignore:%' OR cle LIKE 'signal:%' "
                     "OR cle IN ('friday:actus', 'friday:actus:demande', 'auto:recherche_offres', 'auto:lecture_excel', 'auto:bourse_actus')")
 

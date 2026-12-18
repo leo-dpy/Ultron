@@ -11,7 +11,7 @@
     <section class="card" style="flex:1 1 auto;overflow:hidden" id="relances" hx-get="/accueil/relances" hx-trigger="ultron-maj from:body" hx-swap="innerHTML">
       {% include "partials/relances.html" %}
     </section>
-    <section class="card" style="gap:6px;flex:0 0 auto" id="taches">
+    <section class="card" style="gap:6px;flex:0 0 auto" id="taches" hx-get="/taches" hx-trigger="ultron-taches from:body" hx-swap="innerHTML">
       {% include "partials/taches.html" %}
     </section>
     <section class="card" style="flex:0 0 auto">

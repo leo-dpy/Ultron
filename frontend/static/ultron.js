@@ -68,4 +68,31 @@
   });
 })();
 
-});
+// Tâches : glisser vers la gauche ou la droite pour supprimer
+(() => {
+  let t = null, x0 = 0, y0 = 0, dx = 0, actif = false;
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.tache');
+    if (!el || e.target.closest('button')) return;
+    t = el; x0 = e.clientX; y0 = e.clientY; dx = 0; actif = false;
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!t) return;
+    dx = e.clientX - x0;
+    const dy = e.clientY - y0;
+    if (!actif && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { actif = true; t.classList.add('glisse'); }
+    if (actif) { t.style.transform = `translateX(${dx}px)`; t.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / 260)); }
+  });
+  const fin = () => {
+    if (!t) return;
+    const el = t; t = null;
+    el.classList.remove('glisse');
+    if (actif && Math.abs(dx) > Math.min(110, el.offsetWidth * 0.35)) {
+      el.style.transform = `translateX(${dx > 0 ? '' : '-'}110%)`; el.style.opacity = '0';
+      setTimeout(() => htmx.ajax('POST', `/taches/${el.dataset.id}/supprimer`, {target: '#taches', swap: 'innerHTML'}), 180);
+    } else { el.style.transform = ''; el.style.opacity = ''; }
+    actif = false;
+  };
+  document.addEventListener('pointerup', fin);
+  document.addEventListener('pointercancel', fin);
+})();

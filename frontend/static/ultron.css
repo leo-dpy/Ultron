@@ -316,6 +316,7 @@ body.m .mapp .card{flex-shrink:0}
 .dock-nav::before,.dock-ask::before,.nav-m::before{inset:2px}
 .nav-m a{position:relative;transition:color .15s}
 .nav-m a.on{color:var(--red-tx);background:transparent}
+.nav-m a+a.on{border-left-color:var(--line)}   /* le trait avant l'onglet actif ne disparaît plus */
 .nav-m a.on::after{content:'';position:absolute;left:30%;right:30%;bottom:7px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
 .nav-m a+a{border-left-color:var(--line)}
 .m #brief .scroll{overflow:visible}
@@ -329,3 +330,12 @@ body.m .mapp .card{flex-shrink:0}
 .onglets-d .btn[aria-selected=true]{background:var(--red);color:#fff}
 .onglets-d .btn[aria-selected=true]::before,[data-theme=light] .onglets-d .btn[aria-selected=true]::before{background:var(--red)}
 .expl{flex:0 0 auto;align-self:flex-start;text-transform:none;letter-spacing:0}
+
+/* Tâches : glisser pour supprimer (téléphone), × au survol (ordinateur) */
+.tache{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 6px 0 10px;background:var(--surf);touch-action:pan-y;user-select:none;transition:transform .2s,opacity .2s;will-change:transform}
+.tache .d{width:6px;height:6px;flex:0 0 6px;background:var(--red)}
+.tache.glisse{transition:none}
+.tache-x{width:32px;height:32px;flex:0 0 32px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--tx3);cursor:pointer;opacity:0}
+.tache:hover .tache-x,.tache-x:focus-visible{opacity:1}
+.tache-x:hover{color:var(--red-tx)}
+.m .tache-x{display:none}

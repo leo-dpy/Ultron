@@ -1,4 +1,13 @@
 {% if pve.ok %}<span class="tag hide-m" style="padding:9px 14px;font-size:12px" title="Proxmox · {{ pve.heure }}"><span class="d" style="background:{{ 'var(--green)' if pve.valeur.en_ligne == pve.valeur.total else 'var(--amber)' }};box-shadow:0 0 8px {{ 'var(--green)' if pve.valeur.en_ligne == pve.valeur.total else 'var(--amber)' }}"></span>Homelab {{ pve.valeur.en_ligne }}/{{ pve.valeur.total }}</span>
 {% else %}<span class="tag hide-m" style="padding:9px 14px;font-size:12px" title="{{ pve.erreur }}"><span class="d" style="background:var(--off)"></span>Homelab ?</span>{% endif %}
-{% if meteo.ok %}<span class="tag" style="padding:9px 14px;font-size:12px" title="Open-Meteo · {{ meteo.heure }} · {{ meteo.valeur.ciel }}, vent {{ meteo.valeur.vent }} km/h · demain {{ meteo.valeur.demain.min }}–{{ meteo.valeur.demain.max }} °C">{{ meteo.valeur.ville }} · {{ meteo.valeur.temp }} °C</span>
+{% set ICO = {
+  'soleil': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  'lune': '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  'eclaircie': '<path d="M8 3v1.5M3.5 8H2M4.6 4.6l1 1M12.4 4.6l-1 1"/><path d="M5.3 11a3.5 3.5 0 0 1 6.4-2.6"/><path d="M8 20h9a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.6 1.5A3.3 3.3 0 0 0 8 20z"/>',
+  'nuage': '<path d="M7 19h10a4.5 4.5 0 0 0 .6-9A6 6 0 0 0 6 11.5 3.8 3.8 0 0 0 7 19z"/>',
+  'brouillard': '<path d="M4 9h16M3 13h18M5 17h14"/>',
+  'pluie': '<path d="M7 15h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 6.9 8.5 3.3 3.3 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  'neige': '<path d="M7 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 6.9 7.5 3.3 3.3 0 0 0 7 14z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+  'orage': '<path d="M7 14h10a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 6.9 7.5 3.3 3.3 0 0 0 7 14z"/><path d="M12 14l-2 4h3l-2 4"/>'} %}
+{% if meteo.ok %}<span class="tag" style="padding:9px 14px;font-size:12px;gap:8px" title="Open-Meteo · {{ meteo.heure }} · {{ meteo.valeur.ciel }}, vent {{ meteo.valeur.vent }} km/h · demain {{ meteo.valeur.demain.min }}–{{ meteo.valeur.demain.max }} °C">{% if meteo.valeur.icone %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{ meteo.valeur.ciel }}">{{ ICO[meteo.valeur.icone]|safe }}</svg>{% endif %}{{ meteo.valeur.ville }} · {{ meteo.valeur.temp }} °C</span>
 {% else %}<span class="tag" style="padding:9px 14px;font-size:12px">Météo indisponible</span>{% endif %}

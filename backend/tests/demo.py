@@ -30,7 +30,7 @@ def seed() -> None:
             con.execute(f"DELETE FROM {t}")
     auj = db.now_local().date()
     put = lambda k, v: db.cache_put(k, v, AN)  # noqa: E731
-    put("meteo", {"ville": "Lille", "temp": 6, "vent": 14, "ciel": "Couvert",
+    put("meteo", {"ville": "Lille", "temp": 6, "vent": 14, "ciel": "Couvert", "icone": "pluie",
                   "demain": {"min": 2, "max": 7, "ciel": "Averses", "pluie": 70}})
     pts = [[f"{d:02d}/11", 5.4 + 0.02 * ((d * 7) % 11)] for d in range(15, 31)] + [[f"{d:02d}/12", 5.55 + 0.015 * ((d * 5) % 9)] for d in range(1, 16)]
     put("yahoo:DCAM.PA:1M", {"symbole": "DCAM.PA", "nom": "Amundi PEA Monde (MSCI World) UCITS ETF", "devise": "EUR",

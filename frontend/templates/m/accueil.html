@@ -22,7 +22,7 @@
   {% include "partials/relances.html" %}
 </section>
 
-<section class="card" style="gap:6px" id="taches">
+<section class="card" style="gap:6px" id="taches" hx-get="/taches" hx-trigger="ultron-taches from:body" hx-swap="innerHTML">
   {% include "partials/taches.html" %}
 </section>
 

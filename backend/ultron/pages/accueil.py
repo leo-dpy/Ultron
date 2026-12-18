@@ -1,6 +1,8 @@
 """Accueil : tableau de bord (planning, tâches, relances, foot, ETF, homelab, domotique)."""
 from __future__ import annotations
 
+import json
+
 from datetime import timedelta
 
 from fastapi import APIRouter, Form, Request
@@ -116,16 +118,29 @@ def tache_ajouter(request: Request, libelle: str = Form(...)) -> HTMLResponse:
     return _taches(request)
 
 
-@router.post("/taches/{tid}/basculer", response_class=HTMLResponse)
-def tache_basculer(request: Request, tid: int) -> HTMLResponse:
-    db.run("UPDATE taches SET faite = 1 - faite WHERE id=?", tid)
-    return _taches(request)
+@router.post("/taches/{tid}/supprimer", response_class=HTMLResponse)
+def tache_supprimer(request: Request, tid: int) -> HTMLResponse:
+    """Glisser (téléphone) ou × (ordinateur) : la tâche part, « Annuler » la remet quelques secondes."""
+    t = db.row("SELECT libelle, echeance FROM taches WHERE id=?", tid)
+    db.run("DELETE FROM taches WHERE id=?", tid)
+    html = _web().templates.get_template("partials/taches.html").render(
+        taches=db.rows("SELECT * FROM taches ORDER BY faite, id DESC"), request=request, mobile=_web().est_mobile(request))
+    if t:
+        db.set_reglage("taches:annuler", json.dumps(t, ensure_ascii=False))
+        html += f'<div id="toast" hx-swap-oob="true">{_web().toast("Tâche supprimée", "/taches/annuler")}</div>'
+    return HTMLResponse(html)
 
 
-@router.post("/taches/menage", response_class=HTMLResponse)
-def taches_menage(request: Request) -> HTMLResponse:
-    db.run("DELETE FROM taches WHERE faite=1")
-    return _taches(request)
+@router.post("/taches/annuler", response_class=HTMLResponse)
+def tache_annuler(request: Request) -> HTMLResponse:
+    t = db.reglage("taches:annuler")
+    if t:
+        t = json.loads(t)
+        db.run("INSERT INTO taches (libelle, echeance) VALUES (?,?)", t["libelle"], t.get("echeance", ""))
+        db.set_reglage("taches:annuler", "")
+    resp = HTMLResponse("")
+    resp.headers["HX-Trigger"] = "ultron-taches"
+    return resp
 
 
 # --- Cartes rechargeables -------------------------------------------------------

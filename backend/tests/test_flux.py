@@ -55,8 +55,10 @@ def test_taches(c):
     r = c.post("/taches", data={"libelle": "Tester Ultron"})
     assert "Tester Ultron" in r.text
     tid = db.row("SELECT id FROM taches WHERE libelle='Tester Ultron'")["id"]
-    c.post(f"/taches/{tid}/basculer")
-    assert db.row("SELECT faite FROM taches WHERE id=?", tid)["faite"] == 1
+    r = c.post(f"/taches/{tid}/supprimer")
+    assert not db.row("SELECT 1 FROM taches WHERE id=?", tid) and "Annuler" in r.text
+    c.post("/taches/annuler")
+    assert db.row("SELECT 1 FROM taches WHERE libelle='Tester Ultron'")
 
 
 def test_demander_et_valider_action(c):
@@ -334,3 +336,13 @@ def test_football_autres_competitions_et_recherche(c):
     assert "match=902" in url and "tous=1" not in url and "comp=" not in url
     page = c.get(url).text
     assert "Betis" in page and "Intercontinental Cup" in page   # le match cherché est ajouté, filtre « mes équipes » gardé
+
+
+def test_javascript_valide():
+    """Une erreur de syntaxe dans ultron.js casse toute l'interface (vu le 18/12)."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node absent")
+    js = ICI.parent.parent / "frontend" / "static" / "ultron.js"
+    assert subprocess.run(["node", "--check", str(js)], capture_output=True).returncode == 0
