@@ -318,14 +318,14 @@ body.m .mapp .card{flex-shrink:0}
 .nav-m a.on{color:var(--red-tx);background:transparent}
 .nav-m a.on::after{content:'';position:absolute;left:30%;right:30%;bottom:7px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
 .nav-m a+a{border-left-color:var(--line)}
-.m #brief .scroll,.m .veille-flux .scroll{overflow:visible}
+.m #brief .scroll{overflow:visible}
+.veille-grille{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;flex:1;min-height:0}
+.m .veille-grille{display:flex;flex-direction:column}
 /* Dock PC : même onglet actif que sur mobile (texte rouge + trait, pas de fond plein) */
 .dock-nav a{position:relative;transition:color .15s}
 .dock-nav a.on{color:var(--red-tx);background:transparent;border-left-color:var(--line)}
 .dock-nav a.on::after{content:'';position:absolute;left:22%;right:22%;bottom:6px;height:3px;background:var(--red);clip-path:polygon(2px 0,100% 0,calc(100% - 2px) 100%,0 100%)}
-.onglets-f .btn{text-transform:none;letter-spacing:0;min-height:30px}
-.onglets-f .btn[aria-selected=true]{background:var(--red);color:#fff}
-.m .veille-flux .scroll{max-height:none}
-
-.onglets-f .btn[aria-selected=true]::before,[data-theme=light] .onglets-f .btn[aria-selected=true]::before{background:var(--red)}
+.onglets-d .btn{text-transform:none;letter-spacing:0;min-height:30px;gap:6px}
+.onglets-d .btn[aria-selected=true]{background:var(--red);color:#fff}
+.onglets-d .btn[aria-selected=true]::before,[data-theme=light] .onglets-d .btn[aria-selected=true]::before{background:var(--red)}
 .expl{flex:0 0 auto;align-self:flex-start;text-transform:none;letter-spacing:0}

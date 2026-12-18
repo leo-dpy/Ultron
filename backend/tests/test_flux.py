@@ -32,6 +32,8 @@ def c():
 def attendre(did, n=60):
     for _ in range(n):
         d = demandes.lire(did)
+        if d is None:                                   # déjà effacée (réponse gardée ailleurs, ex. dans le chat)
+            return None
         if d["statut"] != "en_cours":
             return d
         time.sleep(0.1)
@@ -87,29 +89,58 @@ def test_actualiser_excel(c):
     assert lignes[0]["entreprise"] == "Capgemini"
 
 
-def test_offre_par_lien(c):
-    c.post("/demander", data={"question": "https://exemple.fr/offre", "mode": "candidatures", "page": "candidatures", "cible": "flottant"})
-    attendre(dernier_id())
+def test_demarchage_liste(c):
+    from ultron.pages import candidatures as cand
+    r = c.get("/candidatures?vue=web")
+    assert "À démarcher" in r.text and "Orange Cyberdefense" in r.text and "OVHcloud" not in r.text   # onglet « À contacter »
+    assert "OVHcloud" in c.get("/candidatures/demarchage?onglet=contactee").text
+    c.post("/candidatures/completer")
+    attendre(int(db.reglage("demarchage:demande")))
     time.sleep(0.2)
-    o = db.row("SELECT * FROM offres WHERE url='https://exemple.fr/offre'")
-    assert o and o["titre"] == "Stage SOC" and o["source"] == "manuel"
+    noms = {r["nom"]: r for r in db.rows("SELECT * FROM entreprises")}
+    assert "Nouvelle Boîte" in noms and noms["Nouvelle Boîte"]["site"] == ""          # jamais de lien LinkedIn gardé
+    assert "Capgemini" not in noms                                                    # déjà dans l'Excel
+    assert len([n for n in noms if n == "Orange Cyberdefense"]) == 1
+    c.post("/candidatures/entreprise/ajouter", data={"nom": "Ma Boîte", "domaine": "DSI"})
+    assert db.row("SELECT 1 FROM entreprises WHERE cle='ma boîte'")
+    assert cand.lancer_liste  # noqa
 
-
-def test_candidater_lettre_envoye(c):
-    oid = db.row("SELECT id FROM offres WHERE url='https://exemple.fr/offre'")["id"]
-    r = c.post(f"/candidatures/offre/{oid}/candidater")
-    assert r.status_code == 200
+def test_entreprise_candidater_et_ignorer(c):
+    eid = db.row("SELECT id FROM entreprises WHERE nom='Sopra Steria'")["id"]
+    r = c.get(f"/candidatures/entreprise/{eid}")
+    assert "J'ai candidaté" in r.text and "linkedin.com/search" in r.text and "Qui contacter" in r.text
+    c.post(f"/candidatures/entreprise/{eid}/statut", data={"statut": "contactee"})
+    assert db.row("SELECT statut FROM entreprises WHERE id=?", eid)["statut"] == "contactee"
+    assert "Récap à valider" in c.get(f"/candidatures/entreprise/{eid}/recap").text
+    r = c.post(f"/candidatures/entreprise/{eid}/candidater", data={"poste": "Alternance pentest", "type_": "Alternance"})
+    assert "à reporter dans" in r.text and db.row("SELECT statut FROM entreprises WHERE id=?", eid)["statut"] == "candidatee"
+    # Chat d'une entreprise démarchée, puis « Ignorer » : le chat part, le nom reste
+    did = db.row("SELECT id FROM entreprises WHERE nom='Decathlon'")["id"]
+    c.post("/candidatures/chat/decathlon", data={"message": "Qui contacter ?"})
     attendre(dernier_id())
-    time.sleep(0.2)
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    assert o["statut"] == "en_cours" and "Léo Dupuy" in o["lettre"]
-    assert "J'ai envoyé" in c.get(f"/candidatures/offre/{oid}").text
-    assert "Récap à valider" in c.get(f"/candidatures/offre/{oid}/recap").text
-    r = c.post(f"/candidatures/offre/{oid}/envoye")
-    assert "à reporter dans" in r.text
-    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "candidatee"
-    assert db.row("SELECT count(*) n FROM relances WHERE offre_id=?", oid)["n"] == 2
+    time.sleep(0.3)
+    assert db.row("SELECT 1 FROM messages WHERE candidature='decathlon' AND role='ultron'")
+    assert not db.row("SELECT 1 FROM demandes WHERE page='chat:decathlon'")       # gardé dans le chat, pas en double
+    c.post(f"/candidatures/entreprise/{did}/ignorer")
+    assert not db.row("SELECT 1 FROM messages WHERE candidature='decathlon'")
+    e = db.row("SELECT * FROM entreprises WHERE id=?", did)
+    assert e["statut"] == "ignoree" and e["ville"] == ""
 
+
+def test_copie_excel_sans_relire(c):
+    from ultron.pages import candidatures as cand
+    cand.copie_appliquer([{"op": "ajouter", "feuille": "Alternances", "ligne": {"entreprise": "Thales", "poste": "SOC", "date": "2026-12-18",
+                                                                                 "relance_1": "2026-12-25", "relance_2": "2027-01-01"}},
+                          {"op": "relance", "entreprise": "capgemini", "date": "2026-12-18"}])
+    lignes, _ = cand.excel()
+    par = {l["entreprise"]: l for l in lignes}
+    assert par["Thales"]["statut"] == "Candidaté" and par["Thales"]["relance_1"] == "2026-12-25"
+    assert par["Capgemini"]["relance_1_faite"] is True and par["Capgemini"]["statut"] == "Relancé"
+    assert db.row("SELECT count(*) n FROM excel_lecture")["n"] == 1                  # une seule copie
+    assert "Thales" in {r["entreprise"] for r in demandes.a_relancer()}               # relances lues dans l'Excel seulement
+    cand.copie_appliquer([{"op": "statut", "entreprise": "Thales", "statut": "Refusé", "date": "2026-12-18"}])
+    assert cand.excel()[0][-1]["reponse"] == "Refus (18/12/2026)"
+    assert "Thales" not in {r["entreprise"] for r in demandes.a_relancer()}
 
 def test_chat_et_proposition(c):
     r = c.post("/candidatures/chat/capgemini", data={"message": "Bonjour, nous vous proposons un entretien."})
@@ -123,22 +154,17 @@ def test_chat_et_proposition(c):
     assert "Validé" in r.text
 
 
-def test_ignorer_restaurer(c):
-    oid = db.row("SELECT id FROM offres WHERE statut='proposee'")["id"]
-    c.post(f"/candidatures/offre/{oid}/ignorer")
-    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "ignoree"
-    c.post(f"/candidatures/offre/{oid}/restaurer")
-    assert db.row("SELECT statut FROM offres WHERE id=?", oid)["statut"] == "proposee"
-
+def test_question_effacee_apres_affichage(c):
+    c.post("/demander", data={"question": "Combien de buts ?", "mode": "foot", "page": "football", "cible": "flottant"})
+    did = dernier_id()
+    attendre(did)
+    assert "Réponse de test" in c.get(f"/demande/{did}").text
+    assert not db.row("SELECT 1 FROM demandes WHERE id=?", did)                      # oubliée une fois affichée
 
 def test_planning_creneau(c):
-    ev = db.row("SELECT id, debut FROM evenements WHERE titre='Appel Capgemini'")
-    r = c.get("/accueil/creneau", params={"cle": f"perso:{ev['id']}"})
-    assert "Enregistrer" in r.text
-    r = c.post("/accueil/creneau", data={"cle": f"perso:{ev['id']}", "note": "OK", "jour": ev["debut"][:10], "heure": "20:30"})
-    assert "déplacé" in r.text
-    assert db.row("SELECT debut FROM evenements WHERE id=?", ev["id"])["debut"].endswith("20:30")
-
+    r = c.post("/accueil/creneau", data={"cle": "ecole:x", "note": "Apporter le PC"})
+    assert r.status_code == 200
+    assert db.row("SELECT note FROM notes_cours WHERE cle='ecole:x'")["note"] == "Apporter le PC"
 
 def test_securite_cle_api(monkeypatch):
     """ANTHROPIC_API_KEY ne doit jamais être transmise à claude -p."""
@@ -196,7 +222,7 @@ def test_planificateur():
     noms = lambda n: [x[0] for x in planificateur.a_lancer(n)]  # noqa: E731
     lundi_19h = datetime(2026, 12, 14, 19, 0, tzinfo=tz)
     assert "bourse_pourquoi" in noms(lundi_19h)
-    assert "recherche_offres" not in noms(lundi_19h)              # 08:00 + 3 h dépassé : pas de rafale
+    assert "veille_brief" not in noms(lundi_19h)                  # 08:15 + 3 h dépassé : pas de rafale
     assert "bourse_pourquoi" not in noms(datetime(2026, 12, 19, 19, 0, tzinfo=tz))   # samedi
     did = db.run("INSERT INTO demandes (mode, question, statut, fini_le) VALUES ('bourse','x','fini',?)", "2026-12-14T18:01:00")
     db.set_reglage("auto:bourse_pourquoi", f"2026-12-14|{did}|1")
@@ -220,31 +246,17 @@ def test_fusion_creneaux():
 
 
 
-def test_offres_lba(c, monkeypatch):
-    from ultron.collectors import Donnee, lba
-    from ultron.pages import candidatures as cand
-    j = {"identifier": {"id": "x1"}, "apply": {"url": "https://lba.example/x1"}, "offer": {"title": "Alternance Analyste SOC",
-         "description": "<p>SOC N1</p>", "publication": {"creation": "2026-12-10T00:00:00Z"}},
-         "workplace": {"name": "CyberNord", "location": {"address": "Lille"}}, "contract": {"start": "2027-09-01"}}
-    o = lba._offre(j)
-    assert o["entreprise"] == "CyberNord" and lba.pertinente(o) and o["description"] == "SOC N1"
-    assert not lba.pertinente(dict(o, titre="Alternance commercial terrain"))
-    monkeypatch.setenv("OFFRES_API_KEY", "k")
-    monkeypatch.setattr(lba, "recherche", lambda: Donnee([o], "La bonne alternance", "2026-12-15T23:40", True))
-    did = cand.lancer_recherche()
-    d = attendre(did)
-    assert d["statut"] == "fini"
-    monkeypatch.setattr(lba, "recherche", lambda: Donnee([], "La bonne alternance", "2026-12-15T23:40", True))
-    did = cand.lancer_recherche()
-    assert "Aucune nouvelle offre" in demandes.lire(did)["reponse"]
-
+def test_plus_de_relecture_automatique():
+    from ultron import planificateur
+    noms = [t[0] for t in planificateur._taches()]
+    assert noms == ["veille_brief", "bourse_pourquoi"]
 
 def test_modeles_et_cache_sans_attente():
     from ultron import claude
     from ultron.collectors import obtenir
     assert claude.modele_pour("accueil", "domotique") == "haiku" and claude.modele_pour("excel", "candidatures") == "haiku"
-    assert claude.modele_pour("bourse:actus", "bourse") == "sonnet" and claude.modele_pour("avis:1", "foot") == "sonnet"
-    assert claude.modele_pour("recherche", "candidatures") == "sonnet" and claude.modele_pour("accueil", "accueil") == "sonnet"
+    assert claude.modele_pour("bourse:pourquoi", "bourse") == "sonnet" and claude.modele_pour("avis:1", "foot") == "sonnet"
+    assert claude.modele_pour("demarchage", "candidatures") == "sonnet" and claude.modele_pour("accueil", "accueil") == "sonnet"
     assert "--model" in claude.commande(claude.MODES["accueil"], "x", "haiku")
     db.cache_put("t:swr", [1], -1)                      # déjà périmé
     appels = []
@@ -254,45 +266,40 @@ def test_modeles_et_cache_sans_attente():
     assert appels and db.cache_get("t:swr")[0] == [2]
 
 
-def test_cv_et_reevaluation(c):
-    from ultron import actions
+def test_cv(c):
     from ultron.pages import candidatures as cand
-    oid = actions.ajouter_offre({"url": "https://ex.org/o9", "titre": "Stage SOC", "entreprise": "Thales",
-                                 "colle": "indisponible : CV absent, comparaison impossible"}, "auto")
     r = c.post("/candidatures/cv", files={"fichier": ("cv.txt", "Léo Dupuy, cybersécurité, pfSense, OSINT".encode(), "text/plain")})
     assert r.status_code == 200 and "CV remplacé" in r.text and r.headers.get("HX-Refresh") == "true"
     assert "pfSense" in cand.cv_texte()
-    time.sleep(1.5)
-    assert db.row("SELECT * FROM demandes WHERE page='recherche:reeval'")
-    r = c.get("/candidatures/offre/%d/apercu" % oid)
-    assert "Candidater" in r.text and "Ignorer" in r.text
-
 
 def test_menage(tmp_path):
     from ultron import menage
-    db.run("INSERT INTO demandes (mode, question, statut, cree_le) VALUES ('accueil','vieux','fini',datetime('now','-8 days'))")
+    db.run("INSERT INTO demandes (mode, question, statut, cree_le) VALUES ('accueil','vieux','fini',datetime('now','-25 hours'))")
     db.run("INSERT INTO demandes (mode, question, statut) VALUES ('accueil','recent','fini')")
-    db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('vieille','moi','x',datetime('now','-9 days'))")
-    db.run("INSERT INTO messages (candidature, role, texte) VALUES ('active','moi','x')")
+    db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('kpfsi','moi','x',datetime('now','-2 days'))")   # refusée
+    db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('capgemini','moi','x',datetime('now','-30 days'))")  # en cours
+    db.run("INSERT INTO messages (candidature, role, texte) VALUES ('cgi','moi','x')")      # refusée mais récente
     menage.base()
     assert not db.row("SELECT 1 FROM demandes WHERE question='vieux'") and db.row("SELECT 1 FROM demandes WHERE question='recent'")
-    assert not db.row("SELECT 1 FROM messages WHERE candidature='vieille'") and db.row("SELECT 1 FROM messages WHERE candidature='active'")
+    assert not db.row("SELECT 1 FROM messages WHERE candidature='kpfsi'")
+    assert db.row("SELECT 1 FROM messages WHERE candidature='capgemini'") and db.row("SELECT 1 FROM messages WHERE candidature='cgi'")
     p = tmp_path / "-opt-ultron-modes-foot"; p.mkdir()
     autre = tmp_path / "-home-leo-perso"; autre.mkdir()
     for f in (p / "a.jsonl", p / "b.jsonl", autre / "c.jsonl"):
         f.write_text("x")
-    os.utime(p / "a.jsonl", (time.time() - 8 * 86400,) * 2)
-    os.utime(autre / "c.jsonl", (time.time() - 8 * 86400,) * 2)
+    os.utime(p / "a.jsonl", (time.time() - 25 * 3600,) * 2)
+    os.utime(autre / "c.jsonl", (time.time() - 25 * 3600,) * 2)
     assert menage.claude_code(tmp_path) == 1
     assert not (p / "a.jsonl").exists() and (p / "b.jsonl").exists() and (autre / "c.jsonl").exists()
 
 
 def test_version_mobile_et_installable(c):
     tel = {"user-agent": "Mozilla/5.0 (Linux; Android 14; SM-S931B) Mobile"}
+    c.get("/?vue=mobile", headers=tel)
     for url in ("/", "/candidatures", "/football", "/domotique", "/bourse", "/candidatures?sel=listen%20too"):
         r = c.get(url, headers=tel)
         assert r.status_code == 200 and 'class="nav-m"' in r.text, url
-    assert 'class="nav-m"' not in c.get("/").text                     # ordinateur : version web
+    assert 'class="nav-m"' not in c.get("/", headers={"cookie": "ultron-vue="}).text   # ordinateur : version web
     assert 'class="nav-m"' not in c.get("/?vue=web", headers=tel).text  # forcer la version web
     m = c.get("/manifest.webmanifest").json()
     assert m["display"] == "standalone" and {"192x192", "512x512"} <= {i["sizes"] for i in m["icons"]}

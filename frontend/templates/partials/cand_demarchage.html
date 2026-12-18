@@ -1,0 +1,40 @@
+{# Démarchage : entreprises où proposer sa candidature (Léo démarche lui-même sur LinkedIn). #}
+{% set DOM = {'Cyber':'red', 'Réseau':'blue', 'ESN':'violet', 'Éditeur':'green', 'DSI':'amber'} %}
+{% set na, nc = n_e.get('a_contacter', 0), n_e.get('contactee', 0) %}
+<h2 class="eye" style="color:var(--red-soft);{{ 'padding:8px 4px 0' if mobile }}">À démarcher
+  <span class="row" style="gap:8px">
+    <button class="btn btn-s" style="text-transform:none;letter-spacing:0" hx-post="/candidatures/completer" hx-target="#demarchage" hx-swap="innerHTML" {{ 'disabled' if dem_liste }} title="Ultron cherche sur le web de nouvelles entreprises (cyber, réseau, IT, DSI) autour de Lille et Valenciennes">Compléter la liste</button></span></h2>
+<div role="tablist" aria-label="Filtre" class="row onglets-d" style="gap:6px;{{ 'padding:0 4px' if mobile }}">
+  {% for k, l, n in [('a_contacter', 'À contacter', na), ('contactee', 'Contactées', nc)] %}
+  <button type="button" role="tab" class="btn btn-s" aria-selected="{{ 'true' if onglet == k else 'false' }}" hx-get="/candidatures/demarchage?onglet={{ k }}" hx-target="#demarchage" hx-swap="innerHTML">{{ l }} <span class="num">{{ n }}</span></button>
+  {% endfor %}
+</div>
+{% if dem_liste %}
+<div class="steps" hx-get="/candidatures/demarchage?onglet={{ onglet }}" hx-trigger="load delay:2000ms" hx-target="#demarchage" hx-swap="innerHTML">
+  {% for e in dem_liste.etapes %}<div class="step {{ 'live' if dem_liste.statut == 'en_cours' and loop.last }}"><span class="d"></span>{{ e }}{{ '…' if dem_liste.statut == 'en_cours' and loop.last }}</div>{% endfor %}
+  {% if dem_liste.statut == 'erreur' %}<div class="step err"><span class="d"></span>Indisponible : {{ dem_liste.reponse }}</div>{% endif %}
+</div>
+{% endif %}
+<div class="{{ 'col' if mobile else 'scroll' }}" style="{{ '' if mobile else 'flex:1;min-height:0;padding-right:4px;' }}display:flex;flex-direction:column;gap:6px">
+  {% for e in entreprises %}
+  {% if mobile %}
+  <a href="/candidatures?sel=e{{ e.id }}" class="line c8" style="color:var(--tx)">
+    <span style="min-width:0"><b>{{ e.nom }}</b>{% if e.ville %}<span class="sub" style="display:block;margin-top:3px">{{ e.ville }}</span>{% endif %}</span>
+    {% if e.domaine %}<span class="tag {{ DOM.get(e.domaine, '') }}">{{ e.domaine }}</span>{% endif %}</a>
+  {% else %}
+  <button class="c8 cand-item {{ 'sel' if choix and choix.type == 'entreprise' and choix.e and choix.e.id == e.id }}" data-cle="e{{ e.id }}" hx-get="/candidatures/entreprise/{{ e.id }}" hx-target="#detail" hx-swap="innerHTML"
+    hx-on::after-request="document.querySelectorAll('.cand-item').forEach(b=>b.classList.toggle('sel', b===this))"
+    style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;min-height:46px;flex:0 0 auto;cursor:pointer;color:var(--tx);text-align:left;border:0;background:var(--surf)">
+    <span style="min-width:0;display:flex;gap:10px;align-items:baseline"><b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.nom }}</b>{% if e.ville %}<span class="sub" style="font-size:12px;white-space:nowrap">{{ e.ville }}</span>{% endif %}</span>
+    {% if e.domaine %}<span class="tag {{ DOM.get(e.domaine, '') }}">{{ e.domaine }}</span>{% endif %}
+  </button>
+  {% endif %}
+  {% else %}
+  <div class="sub" style="{{ 'padding:0 4px' if mobile }}">{% if onglet == 'contactee' %}Aucune entreprise contactée pour l'instant.{% else %}La liste est vide : « Compléter la liste » lance la recherche.{% endif %}</div>
+  {% endfor %}
+</div>
+<form class="row" style="gap:6px;{{ 'padding:0 4px' if mobile }}" hx-post="/candidatures/entreprise/ajouter" hx-target="#demarchage" hx-swap="innerHTML">
+  <label for="e-nom" class="sr">Ajouter une entreprise</label>
+  <input id="e-nom" name="nom" class="field" placeholder="Ajouter une entreprise…" autocomplete="off" required style="flex:1;min-height:36px;padding:6px 12px">
+  <button class="btn btn-s">Ajouter</button>
+</form>

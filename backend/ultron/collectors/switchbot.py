@@ -1,6 +1,7 @@
 """Domotique : SwitchBot Open API v1.1 (jeton + secret saisis sur le homelab uniquement).
 
-Ruban LED et ampoule : état réel. Clim, chauffage, TV : télécommandes IR, état supposé.
+Ruban LED et ampoule : état réel. Clim, chauffage, TV : télécommandes IR, sans état (rien n'est gardé :
+la vraie télécommande le fausserait).
 """
 from __future__ import annotations
 
@@ -94,9 +95,8 @@ def etat_lumiere(cle: str) -> dict | None:
 
 
 def etats() -> dict[str, dict]:
-    """État de chaque appareil : réel pour LED/ampoule, supposé (dernier ordre) pour l'IR."""
+    """État de chaque appareil : réel pour LED/ampoule, aucun pour l'IR."""
     from . import tapo
-    memo = {r["cle"]: r for r in db.rows("SELECT * FROM appareils")}
     lampes = tapo.etats() if tapo.configure() else {}
     out = {}
     for cle, (nom, typ, coul) in APPAREILS.items():
@@ -104,10 +104,8 @@ def etats() -> dict[str, dict]:
             reel = lampes.get(cle)
         else:
             reel = etat_lumiere(cle) if typ == "lumiere" and configure() else None
-        m = memo.get(cle, {})
         out[cle] = {"cle": cle, "nom": nom, "type": typ, "teinte": coul,
-                    "allume": reel["allume"] if reel else bool(m.get("allume")),
-                    "couleur": (reel or {}).get("couleur") or m.get("couleur", ""), "reel": reel is not None}
+                    "allume": bool(reel and reel["allume"]), "couleur": (reel or {}).get("couleur", ""), "reel": reel is not None}
     return out
 
 
@@ -123,9 +121,6 @@ def commander(cle: str, action: str, couleur: str = "") -> str:
             raise ValueError("couleur inconnue")
         tapo.commander(cle, action, couleur)
         allume = action != "off"
-        db.run("INSERT OR REPLACE INTO appareils (cle, allume, couleur, maj_le) VALUES (?,?,?,?)",
-               cle, int(allume), couleur or (db.row("SELECT couleur FROM appareils WHERE cle=?", cle) or {}).get("couleur", ""),
-               db.now_iso())
         nom = APPAREILS[cle][0]
         return f"{nom} en {couleur}" if action == "couleur" else f"{nom} {'allumée' if allume else 'éteinte'}"
     if not configure():
@@ -145,9 +140,6 @@ def commander(cle: str, action: str, couleur: str = "") -> str:
         allume = action == "on"
         _req("POST", f"/devices/{dev}/commands",
              {"command": "turnOn" if allume else "turnOff", "parameter": "default", "commandType": "command"})
-    db.run("INSERT OR REPLACE INTO appareils (cle, allume, couleur, maj_le) VALUES (?,?,?,?)",
-           cle, int(allume), couleur or (db.row("SELECT couleur FROM appareils WHERE cle=?", cle) or {}).get("couleur", ""),
-           db.now_iso())
     nom = APPAREILS[cle][0]
     if action == "couleur":
         return f"{nom} en {couleur}"

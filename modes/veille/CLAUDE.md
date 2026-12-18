@@ -13,5 +13,5 @@ et des nouveautés tech et sécu. Applique les règles communes de `../../CLAUDE
 - Court, en français, avec la source (site) de chaque info.
 
 ## Outils
-- Données injectées par Ultron dans la demande : CERT-FR (alertes et avis), CISA KEV (failles exploitées).
-- `WebSearch`, `WebFetch` : actus récentes et fiches des éditeurs.
+- `WebSearch`, `WebFetch` : CERT-FR, CISA, éditeurs, sites d'actus cyber. Ultron ne t'envoie plus de flux : cherche toi-même.
+- Pour une question, Ultron injecte le brief du jour s'il existe.

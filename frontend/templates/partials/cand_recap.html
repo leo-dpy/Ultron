@@ -1,16 +1,23 @@
 <div class="modal-bg" data-esc-close onclick="if(event.target===this)this.remove()">
-<div role="dialog" aria-modal="true" aria-label="Récap avant l'Excel" class="card modal" style="gap:16px;padding:26px;box-shadow:var(--shadow)">
+<form role="dialog" aria-modal="true" aria-label="Récap avant l'Excel" class="card modal" style="gap:16px;padding:26px;box-shadow:var(--shadow)"
+  hx-post="/candidatures/entreprise/{{ e.id }}/candidater" hx-target="#toast" hx-swap="innerHTML">
   <div class="eye" style="color:var(--red-soft)">Récap à valider · une seule validation</div>
-  <h2 style="font:700 22px var(--fh)">{{ o.entreprise }} · {{ o.titre }}</h2>
+  <h2 style="font:700 22px var(--fh)">Candidature chez {{ e.nom }}</h2>
+  <div class="col" style="gap:10px">
+    <label class="col" style="gap:6px"><span class="sub">Poste (vide = candidature spontanée)</span><input name="poste" class="field" value="{{ poste }}" placeholder="ex. Alternance analyste SOC"></label>
+    <div class="row" style="gap:10px">
+      <label class="col" style="gap:6px;flex:1"><span class="sub">Type</span><select name="type_" class="field">{% for t in ('Alternance', 'Stage') %}<option {{ 'selected' if t == type_ }}>{{ t }}</option>{% endfor %}</select></label>
+      <label class="col" style="gap:6px;flex:2"><span class="sub">Lien de l'offre (facultatif)</span><input name="lien" class="field" value="{{ lien }}" placeholder="https://…"></label>
+    </div>
+  </div>
   <div style="display:flex;flex-direction:column;border:1px solid var(--line);font-size:14px">
-    {% for k, v in [('Excel · onglet', feuille), ('Entreprise · poste', o.entreprise ~ ' · ' ~ o.titre), ("Date d'envoi · statut", auj.strftime('%d/%m/%Y') ~ ' · Candidaté'),
-                     ('Relances (aussi au planning)', r1.strftime('%d/%m') ~ ' · ' ~ r2.strftime('%d/%m')), ("Lien de l'offre", 'enregistré' if o.url else '—')] %}
+    {% for k, v in [('Excel · onglet', 'Alternances ou Stages, selon le type'), ("Date d'envoi · statut", auj.strftime('%d/%m/%Y') ~ ' · Candidaté'),
+                     ('Relances prévues (écrites dans l\'Excel)', r1.strftime('%d/%m') ~ ' · ' ~ r2.strftime('%d/%m'))] %}
     <div class="row between" style="padding:10px 14px;{{ 'background:var(--surf)' if loop.odd }}"><span class="sub">{{ k }}</span><b>{{ v }}</b></div>
     {% endfor %}
   </div>
-  <div class="sub" style="line-height:1.5">{% if ecriture %}Claude relit l'Excel juste avant, n'ajoute que cette ligne, puis la relit pour vérifier.
-    {% else %}L'écriture dans l'Excel est coupée tant que le test sur une copie (T3) n'est pas validé : Ultron enregistre la candidature et te donne la ligne à recopier.{% endif %}</div>
-  <div class="row" style="justify-content:flex-end;gap:10px"><button class="btn" onclick="this.closest('.modal-bg').remove()">Annuler</button>
-    <button class="btn btn-r" hx-post="/candidatures/offre/{{ o.id }}/envoye" hx-target="#toast" hx-swap="innerHTML">{{ "Valider et écrire dans l'Excel" if ecriture else 'Valider' }}</button></div>
-</div>
+  <div class="sub" style="line-height:1.5">{% if ecriture %}Ultron ajoute seulement cette ligne à ton Excel, sans toucher au reste.{% else %}L'écriture dans l'Excel est coupée : Ultron enregistre la candidature, à reporter toi-même.{% endif %}</div>
+  <div class="row" style="justify-content:flex-end;gap:10px"><button type="button" class="btn" onclick="this.closest('.modal-bg').remove()">Annuler</button>
+    <button class="btn btn-r">{{ "Valider et écrire dans l'Excel" if ecriture else 'Valider' }}</button></div>
+</form>
 </div>

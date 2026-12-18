@@ -26,7 +26,7 @@ def match(mid, ligue, jour, h, d, e, etat="pre", suivi=True):
 def seed() -> None:
     db.init()
     with db.cx() as con:
-        for t in ("cache", "taches", "evenements", "offres", "relances", "excel_lecture", "messages", "avis", "appareils"):
+        for t in ("cache", "taches", "entreprises", "excel_lecture", "messages", "avis"):
             con.execute(f"DELETE FROM {t}")
     auj = db.now_local().date()
     put = lambda k, v: db.cache_put(k, v, AN)  # noqa: E731
@@ -83,8 +83,6 @@ def seed() -> None:
         cours.append({"cle": f"c{k}@{j:%Y%m%d}", "titre": titre, "debut": f"{j}T{h0}", "fin": f"{j}T{h1}", "detail": f"Salle {salle}", "source": "ecole"})
     put(f"ical:v2:ecole:{lundi}:lien", cours)
     db.run("INSERT INTO notes_cours (cle, note) VALUES (?,?)", cours[1]["cle"], "Apporter la VM pfSense")
-    db.run("INSERT INTO evenements (titre, debut, note) VALUES (?,?,?)", "Appel Capgemini", f"{auj}T19:30", "Relire l'offre GRC avant")
-    db.run("INSERT INTO evenements (titre, debut) VALUES (?,?)", "Lille – OM", f"{j1}T21:00")
     for lib, ech, f in (("Envoyer la lettre Capgemini", "", 0), ("Rendu TP VLAN", "Jeudi", 0), ("Installer Claude Code sur le homelab", "", 1)):
         db.run("INSERT INTO taches (libelle, echeance, faite) VALUES (?,?,?)", lib, ech, f)
     lignes = [
@@ -101,19 +99,10 @@ def seed() -> None:
         {"feuille": "Stages", "entreprise": "Advens", "poste": "Cyber-résilience & crise", "statut": "Refusé", "date_candidature": "2026-12-03"},
     ]
     db.run("INSERT INTO excel_lecture (lu_le, lignes) VALUES (?,?)", db.now_iso(), json.dumps(lignes, ensure_ascii=False))
-    from ultron import actions
-    actions.ajouter_offre({"url": "https://example.com/o1", "titre": "Alternance analyste SOC", "entreprise": "Orange Cyberdefense",
-                           "type": "Alternance", "lieu": "Lille", "correspondance": 86, "colle": "SOC, SIEM, réseau",
-                           "bloque": "Demande 2 ans d'expérience", "resume": "Surveillance, analyse d'alertes, rapports."}, "auto")
-    actions.ajouter_offre({"url": "https://example.com/o2", "titre": "Stage pentest interne", "entreprise": "Sopra Steria",
-                           "type": "Stage", "lieu": "Villeneuve-d'Ascq", "correspondance": 74, "colle": "Pentest, Linux",
-                           "bloque": "Anglais courant", "resume": "Tests d'intrusion internes."}, "manuel")
-    actions.ajouter_offre({"url": "https://example.com/o3", "titre": "Stage réseau & sécurité", "entreprise": "Decathlon Digital",
-                           "type": "Stage", "lieu": "Lille", "correspondance": 68, "colle": "VLAN, pare-feu",
-                           "bloque": "", "resume": "Segmentation réseau."}, "auto")
-    for cle, on in (("led", 1), ("ampoule", 0), ("clim", 0), ("chauffage", 1), ("tv", 0)):
-        db.run("INSERT OR REPLACE INTO appareils (cle, allume) VALUES (?,?)", cle, on)
-
+    for nom, dom, ville, st in (("Orange Cyberdefense", "Cyber", "Lille", "a_contacter"), ("Sopra Steria", "ESN", "Villeneuve-d'Ascq", "a_contacter"),
+                                ("OVHcloud", "Éditeur", "Roubaix", "contactee"), ("Decathlon", "DSI", "Villeneuve-d'Ascq", "a_contacter")):
+        db.run("INSERT INTO entreprises (nom, cle, domaine, ville, site, statut) VALUES (?,?,?,?,?,?)",
+               nom, nom.lower(), dom, ville, "https://example.com", st)
 
 if __name__ == "__main__":
     seed()

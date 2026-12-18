@@ -1,4 +1,4 @@
-{# Fiche d'un créneau : note ; jour et heure si événement perso (créé via Ultron) #}
+{# Fiche d'un créneau : une note, gardée dans Ultron #}
 <section class="card" style="flex:1 1 auto;gap:12px">
   <div class="row"><button class="btn btn-s" hx-get="/accueil/planning" hx-target="#centre" hx-swap="innerHTML" aria-label="Retour au planning">← Retour</button><span class="eye">Créneau</span></div>
   <div><div style="font:700 20px var(--fh)">{{ c.titre }}</div>
@@ -7,10 +7,7 @@
     <input type="hidden" name="cle" value="{{ c.cle }}">
     <label for="pnote" class="eye">Note</label>
     <textarea id="pnote" name="note" rows="3" class="field" placeholder="Ex. apporter la VM pfSense">{{ c.note }}</textarea>
-    {% if c.source == 'perso' and not c.externe %}
-    <div class="row"><select name="jour" aria-label="Jour" class="field" style="flex:1">{% for j in jours %}<option value="{{ j.isoformat() }}" {{ 'selected' if j.isoformat() == c.debut[:10] }}>{{ JOURS_L[j.weekday()] }} {{ j.day }}</option>{% endfor %}</select>
-      <input type="time" name="heure" aria-label="Heure" class="field num" style="width:130px" value="{{ c.debut[11:16] }}"></div>
-    {% else %}<div class="sub" style="font-size:12px;line-height:1.45">{{ "Cours de l'école (Hyperplanning) : l'horaire se change côté école." if c.source == 'ecole' else "Événement Google Agenda : l'horaire se change dans Google." }} La note reste dans Ultron.</div>{% endif %}
+    <div class="sub" style="font-size:12px;line-height:1.45">{{ "Cours de l'école (Hyperplanning) : l'horaire se change côté école." if c.source == 'ecole' else "Événement Google Agenda : l'horaire se change dans Google." }} La note reste dans Ultron.</div>
     <div class="row" style="justify-content:flex-end;margin-top:auto"><button type="button" class="btn" hx-get="/accueil/planning" hx-target="#centre">Annuler</button><button class="btn btn-r">Enregistrer</button></div>
   </form>
 </section>

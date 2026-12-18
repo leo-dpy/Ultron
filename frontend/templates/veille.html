@@ -1,15 +1,12 @@
 {% extends "base.html" %}
 {% import "partials/ui.html" as ui %}
-{% import "partials/veille_flux.html" as vf %}
 {% block title %}Ultron · Veille cyber{% endblock %}
 {% block header_right %}
   <span class="tag red" style="font-size:12px;padding:9px 12px">Ultron</span>
-  <span class="sub hide-m">Actus cyber et tech, failles importantes</span>
+  <span class="sub hide-m">Les failles qui comptent, chaque matin</span>
 {% endblock %}
 {% block main %}
-<main class="main avec-barre" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:20px">
+<main class="main avec-barre" style="grid-template-columns:minmax(0,1fr);gap:20px">
   <section class="card" id="brief" style="min-height:0;gap:12px">{% include "partials/veille_brief.html" %}</section>
-  <section class="card" style="min-height:0;gap:10px">{{ vf.actus_bloc(actus) }}</section>
-  <section class="card failles" style="min-height:0;gap:10px">{{ vf.failles_bloc(kev, cert) }}</section>
 </main>
 {% endblock %}

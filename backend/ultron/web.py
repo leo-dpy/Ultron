@@ -102,11 +102,13 @@ async def _demarrage() -> None:
         demandes._TACHES.add(asyncio.get_running_loop().create_task(prechauffage.boucle()))
     # Demandes coupées par un redémarrage : on les marque en erreur
     db.run("UPDATE demandes SET statut='erreur', reponse='interrompue (redémarrage du serveur)' WHERE statut='en_cours'")
-    # Migrations légères (colonnes ajoutées après coup)
+    # Migrations : tables abandonnées le 18/12 (offres, relances, planning perso, état des appareils)
     with db.cx() as con:
-        cols = {r[1] for r in con.execute("PRAGMA table_info(offres)")}
-        if "suivi" not in cols:
-            con.execute("ALTER TABLE offres ADD COLUMN suivi TEXT DEFAULT ''")
+        for t in ("offres", "relances", "evenements", "appareils"):
+            con.execute(f"DROP TABLE IF EXISTS {t}")
+        con.execute("DELETE FROM excel_lecture WHERE id <> (SELECT max(id) FROM excel_lecture)")
+        con.execute("DELETE FROM reglages WHERE cle LIKE 'lettre:%' OR cle LIKE 'avant_ignore:%' OR cle LIKE 'signal:%' "
+                    "OR cle IN ('friday:actus', 'friday:actus:demande', 'auto:recherche_offres', 'auto:lecture_excel', 'auto:bourse_actus')")
 
 
 @app.get("/sante")
@@ -157,16 +159,12 @@ ESSAIS = ["Quelles relances je dois faire ?", "Analyse le prochain match de Lill
 async def demander(request: Request, question: str = Form(...), mode: str = Form("auto"),
                    page_: str = Form("accueil", alias="page"), cible: str = Form("flottant")) -> HTMLResponse:
     question = question.strip()[:2000]
-    from .pages import candidatures as cand
     choix = {"accueil": "auto", "cand": "candidatures"}.get(mode, mode)
     m = demandes.router(question, choix if choix in ("auto", "candidatures", "foot", "bourse", "domotique", "veille") else "auto")
     if page_ == "candidatures":
         m = "candidatures"
-    if m == "candidatures" and cand.contient_lien(question):
-        did = cand.lire_offre_depuis_lien(question)
-    else:
-        prompt = demandes.prompt_libre(m, page_, question)
-        did = demandes.creer(m, page_, question, prompt)
+    prompt = demandes.prompt_libre(m, page_, question)
+    did = demandes.creer(m, page_, question, prompt)
     d = demandes.lire(did)
     ctx = _ctx_demande(d, cible, page_, m)
     return fragment(request, "partials/demande.html", **ctx)
@@ -181,12 +179,20 @@ def _ctx_demande(d: dict, cible: str, page_: str, mode: str) -> dict:
     return ctx
 
 
+PAGES_QUESTIONS = {"accueil", "candidatures", "foot", "football", "bourse", "domotique", "veille"}
+
+
 @app.get("/demande/{did}", response_class=HTMLResponse)
 def demande(request: Request, did: int, cible: str = "flottant") -> HTMLResponse:
     d = demandes.lire(did)
     if not d:
         return HTMLResponse("")
-    return fragment(request, "partials/demande.html", **_ctx_demande(d, cible, d["page"], d["mode"]))
+    resp = fragment(request, "partials/demande.html", **_ctx_demande(d, cible, d["page"], d["mode"]))
+    # Question posée à un mode : rien à garder une fois la réponse affichée (sauf des actions à valider)
+    if d["statut"] == "fini" and not d["actions"] and (d["page"] in PAGES_QUESTIONS or d["page"].startswith("vision:")):
+        db.run("DELETE FROM demandes WHERE id=?", did)
+        db.run("DELETE FROM reglages WHERE cle=?", f"actions:{did}")
+    return resp
 
 
 @app.post("/actions/{did}/{idx}", response_class=HTMLResponse)

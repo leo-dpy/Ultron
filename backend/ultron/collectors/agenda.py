@@ -121,11 +121,6 @@ def semaine(auj: date) -> tuple[list[dict], Donnee]:
     go = _lire("google", lundi, vendredi)
     notes = {r["cle"]: r["note"] for r in db.rows("SELECT cle, note FROM notes_cours")}
     evs = [dict(e, note=notes.get(e["cle"], "")) for d in (ec, go) for e in (d.valeur or [])]
-    for p in db.rows("SELECT * FROM evenements WHERE substr(debut,1,10) BETWEEN ? AND ?",
-                     lundi.isoformat(), vendredi.isoformat()):
-        evs.append({"cle": f"perso:{p['id']}", "id": p["id"], "titre": p["titre"], "debut": p["debut"],
-                    "fin": p["fin"] or "", "detail": p["detail"], "memo": "", "note": p["note"], "source": "perso",
-                    "externe": ""})
     jours = []
     for k in range(5):
         j = lundi + timedelta(days=k)

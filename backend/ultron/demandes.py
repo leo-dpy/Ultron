@@ -21,22 +21,18 @@ PERSONAS = {"accueil": "ULTRON", "candidatures": "ULTRON", "foot": "VISION",
             "domotique": "JARVIS", "bourse": "FRIDAY", "veille": "ULTRON"}
 
 ACTIONS_DOC = """
-Si ta réponse implique une modification (planning, tâche, candidature, offre), ne la fais pas :
+Si ta réponse implique une modification (tâche, note de cours, candidature), ne la fais pas :
 ajoute à la fin UN bloc ```action contenant une liste JSON d'actions proposées, que Léo validera.
 Actions possibles :
 - {"action":"tache_ajouter","libelle":"...","echeance":"Jeudi"}
-- {"action":"evenement_ajouter","titre":"...","debut":"AAAA-MM-JJTHH:MM","fin":"","note":""}
-- {"action":"evenement_deplacer","id":12,"debut":"AAAA-MM-JJTHH:MM"}   (événements perso seulement)
-- {"action":"note_creneau","cle":"...","note":"..."}
-- {"action":"offre_ajouter","url":"...","titre":"...","entreprise":"...","type":"Stage|Alternance","lieu":"...","correspondance":80,"colle":"...","bloque":"...","resume":"..."}
+- {"action":"note_creneau","cle":"...","note":"..."}   (note sur un cours du planning)
 - {"action":"statut_candidature","entreprise":"...","statut":"Entretien|Refusé|Candidaté","date":"AAAA-MM-JJ","detail":"..."}
 - {"action":"relance_faite","entreprise":"...","date":"AAAA-MM-JJ"}
 Un brouillon de mail ou de message à copier : mets-le dans un bloc ```brouillon (Léo l'envoie lui-même).
 """.strip()
 
 LIBELLES_ACTION = {
-    "tache_ajouter": "Tâche", "evenement_ajouter": "Planning perso", "evenement_deplacer": "Planning perso",
-    "note_creneau": "Note de planning", "offre_ajouter": "Offre", "statut_candidature": "Candidature",
+    "tache_ajouter": "Tâche", "note_creneau": "Note de planning", "statut_candidature": "Candidature",
     "relance_faite": "Relance",
 }
 
@@ -49,7 +45,7 @@ def router(question: str, choix: str = "auto") -> str:
     s = question.lower()
     if re.search(r"\b(cve|faille|vuln[ée]rabilit|ransomware|ran[çc]ongiciel|zero[- ]day|exploit|cert-fr|anssi|cisa|veille|patch)", s):
         return "veille"
-    if re.search(r"https?://", s) or re.search(r"relanc|candidat|offre|stage|alternance|lettre|entretien|excel|cv\b", s):
+    if re.search(r"relanc|candidat|d[ée]march|entreprise|stage|alternance|lettre|entretien|excel|cv\b", s):
         return "candidatures"
     if re.search(r"\b(match|foot|ligue|but|vision|psg|lille|losc|marseille|om|lens|monaco|lyon|liverpool|city|"
                  r"chelsea|arsenal|bayern|barça|barca|real|atl[ée]tico|classement)\b", s):
@@ -186,25 +182,23 @@ def contexte_candidatures() -> dict:
     return {
         "excel_derniere_lecture": ex["lu_le"] if ex else "jamais",
         "excel_lignes": json.loads(ex["lignes"]) if ex else [],
-        "offres": db.rows("SELECT id, titre, entreprise, type, lieu, statut, url, date_envoi FROM offres "
-                          "WHERE statut NOT IN ('ignoree','expiree') ORDER BY id DESC LIMIT 30"),
+        "demarchage": db.rows("SELECT nom, domaine, ville, statut FROM entreprises WHERE statut IN ('a_contacter','contactee') "
+                              "ORDER BY nom LIMIT 80"),
         "relances": a_relancer(),
     }
 
 
 def a_relancer() -> list[dict]:
-    """Relances à faire : table relances + dates de relance lues dans l'Excel."""
+    """Relances à faire : lues uniquement dans la copie de l'Excel (une relance « (prévue) » n'est pas faite)."""
     auj = db.now_local().date()
     out = []
-    for r in db.rows("SELECT * FROM relances WHERE faite='' ORDER BY date_prevue"):
-        out.append({"entreprise": r["entreprise"], "numero": r["numero"], "date": r["date_prevue"], "id": r["id"]})
-    vus = {o["entreprise"].lower() for o in out}
     ex = db.row("SELECT lignes FROM excel_lecture ORDER BY id DESC LIMIT 1")
     for l in json.loads(ex["lignes"]) if ex else []:
         ent = str(l.get("entreprise", "")).strip()
-        if not ent or ent.lower() in vus or "refus" in str(l.get("statut", "")).lower():
+        s = str(l.get("statut", "")).lower()
+        if not ent or "refus" in s or "entretien" in s:
             continue
-        for k in ("relance_2", "relance_1"):
+        for k in ("relance_1", "relance_2"):
             d = str(l.get(k) or "")
             if re.match(r"\d{4}-\d{2}-\d{2}", d) and not l.get(k + "_faite"):
                 out.append({"entreprise": ent, "numero": int(k[-1]), "date": d[:10], "poste": l.get("poste", "")})
@@ -224,9 +218,8 @@ def prompt_libre(mode: str, page: str, question: str) -> str:
     elif mode == "candidatures":
         ctx = contexte_candidatures()
     elif mode == "veille":
-        from .collectors import veille
-        c, k, a = veille.cert_fr(), veille.kev(), veille.actus()
-        ctx = {"actus": a.valeur[:20] if a.ok else "indisponible", "cert_fr": c.valeur[:12] if c.ok else "indisponible", "cisa_kev_recents": k.valeur if k.ok else "indisponible"}
+        b = db.reglage("veille:brief")
+        ctx = {"brief_du_jour": json.loads(b) if b else "pas encore de brief"}
     else:
         ctx = {}
     p = base

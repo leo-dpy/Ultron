@@ -38,8 +38,8 @@ def _foot_ctx(comp: str | None) -> dict:
             "tableau": tableau, "avis_ids": avis}
 
 
-def _offres_nouvelles() -> int:
-    r = db.row("SELECT count(*) n FROM offres WHERE statut='proposee'")
+def _a_demarcher() -> int:
+    r = db.row("SELECT count(*) n FROM entreprises WHERE statut='a_contacter'")
     return r["n"] if r else 0
 
 
@@ -52,7 +52,7 @@ def accueil(request: Request) -> HTMLResponse:
         request, "accueil.html", active="accueil", persona=None,
         bonjour="Bonjour" if 5 <= n.hour < 18 else "Bonsoir", maintenant=n,
         relances=demandes.a_relancer(), taches=db.rows("SELECT * FROM taches ORDER BY faite, id DESC"),
-        jours=jours, ecole=ec, n_offres=_offres_nouvelles())
+        jours=jours, ecole=ec, n_demarcher=_a_demarcher())
 
 
 @router.get("/accueil/entete", response_class=HTMLResponse)
@@ -74,7 +74,7 @@ def carte_domotique(request: Request) -> HTMLResponse:
 @router.get("/accueil/planning", response_class=HTMLResponse)
 def planning(request: Request) -> HTMLResponse:
     jours, ec = agenda.semaine(db.now_local().date())
-    return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, n_offres=_offres_nouvelles())
+    return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, n_demarcher=_a_demarcher())
 
 
 @router.get("/accueil/creneau", response_class=HTMLResponse)
@@ -89,26 +89,13 @@ def creneau(request: Request, cle: str) -> HTMLResponse:
 
 
 @router.post("/accueil/creneau", response_class=HTMLResponse)
-def creneau_enregistrer(request: Request, cle: str = Form(...), note: str = Form(""),
-                        jour: str = Form(""), heure: str = Form("")) -> HTMLResponse:
+def creneau_enregistrer(request: Request, cle: str = Form(...), note: str = Form("")) -> HTMLResponse:
     note = note.strip()[:300]
     flash = "Enregistré"
-    if cle.startswith("perso:"):
-        eid = int(cle.split(":")[1])
-        ev = db.row("SELECT * FROM evenements WHERE id=?", eid)
-        if ev:
-            nouveau = f"{jour or ev['debut'][:10]}T{heure or ev['debut'][11:16]}"
-            if nouveau != ev["debut"]:
-                demandes_a = {"action": "evenement_deplacer", "id": eid, "debut": nouveau}
-                from .. import actions
-                actions.executer(demandes_a)
-                flash = f"« {ev['titre']} » déplacé : {nouveau[8:10]}/{nouveau[5:7]} {nouveau[11:16]}"
-            db.run("UPDATE evenements SET note=? WHERE id=?", note, eid)
-    else:
-        db.run("INSERT OR REPLACE INTO notes_cours (cle, note) VALUES (?,?)", cle, note)
+    db.run("INSERT OR REPLACE INTO notes_cours (cle, note) VALUES (?,?)", cle, note)
     jours, ec = agenda.semaine(db.now_local().date())
     return _web().fragment(request, "partials/planning.html", jours=jours, ecole=ec, flash=flash,
-                           n_offres=_offres_nouvelles())
+                           n_demarcher=_a_demarcher())
 
 
 # --- Tâches -------------------------------------------------------------------

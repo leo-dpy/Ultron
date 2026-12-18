@@ -68,11 +68,4 @@
   });
 })();
 
-// Veille : onglets Exploitées / CERT-FR
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('.onglets-f [data-f]');
-  if (!b) return;
-  const s = b.closest('.failles');
-  s.querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-  s.querySelectorAll('[data-fz]').forEach((z) => { z.hidden = z.dataset.fz !== b.dataset.f; });
 });

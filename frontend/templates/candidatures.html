@@ -2,25 +2,25 @@
 {% import "partials/ui.html" as ui %}
 {% block title %}Ultron · Candidatures{% endblock %}
 {% block header_right %}
-  <span class="sub hide-m" style="margin-right:6px">{% if lu_le %}Excel lu le {{ lu_le[8:10] }}/{{ lu_le[5:7] }} à {{ lu_le[11:16] }}{% else %}Excel jamais lu{% endif %}</span>
-  <button class="btn" hx-post="/candidatures/actualiser" hx-target="#flottant" hx-swap="innerHTML">Actualiser</button>
+  <span class="sub hide-m" style="margin-right:6px">{% if lu_le %}Excel à jour · lu le {{ lu_le[8:10] }}/{{ lu_le[5:7] }}{% else %}Excel jamais lu{% endif %}</span>
+  <button class="btn" hx-post="/candidatures/actualiser" hx-target="#flottant" hx-swap="innerHTML" title="Relire l'Excel : seulement si tu l'as modifié à la main">Actualiser</button>
   <form hx-post="/candidatures/cv" hx-encoding="multipart/form-data" hx-target="#toast" hx-trigger="change" style="display:contents">
     <label class="btn {{ 'btn-r' if not (cv and cv.lisible) }}" style="cursor:pointer" title="{{ cv.nom ~ ' · ' ~ cv.date.strftime('%d/%m') if cv else 'Aucun CV' }}"><span class="c4" style="font:700 10px var(--fh);color:var(--red-soft);background:var(--red-bg);padding:2px 5px">{{ (cv.nom.split('.')[-1]|upper) if cv else 'CV' }}</span>{{ 'Modifier le CV' if cv and cv.lisible else 'Ajouter mon CV' }}
       <input type="file" name="fichier" accept=".pdf,.docx,.txt,.md" class="sr"></label>
   </form>
 {% endblock %}
 {% block main %}
-<main class="main avec-barre" style="grid-template-rows:minmax(318px,38%) minmax(0,1fr);grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:20px">
-  <section class="card" id="offres" hx-get="/candidatures/offres" hx-trigger="ultron-offres from:body, ultron-maj from:body" hx-swap="innerHTML">
-    {% include "partials/cand_offres.html" %}
+<main class="main avec-barre" style="grid-template-rows:minmax(300px,40%) minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">
+  <section class="card" id="demarchage" hx-get="/candidatures/demarchage?onglet={{ onglet }}" hx-trigger="ultron-demarchage from:body" hx-swap="innerHTML">
+    {% include "partials/cand_demarchage.html" %}
   </section>
   <section class="card" id="liste" hx-get="/candidatures/liste" hx-trigger="ultron-maj from:body" hx-swap="innerHTML">
     {% include "partials/cand_liste.html" %}
   </section>
   <section class="card" id="detail" style="grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:28px">
     {% if choix and choix.type == 'cand' %}{% include "partials/cand_fiche.html" %}
-    {% elif choix and choix.type == 'offre' and choix.o %}{% set o = choix.o %}{% include "partials/cand_offre.html" %}
-    {% else %}<div class="sub" style="grid-column:1 / -1;align-self:center;text-align:center">Aucune candidature pour l'instant. Clique sur « Actualiser » pour lire ton Excel.</div>{% endif %}
+    {% elif choix and choix.type == 'entreprise' %}{% include "partials/cand_entreprise.html" %}
+    {% else %}<div class="sub" style="grid-column:1 / -1;align-self:center;text-align:center">Choisis une entreprise à démarcher ou une candidature.</div>{% endif %}
   </section>
 </main>
 {% endblock %}

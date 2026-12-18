@@ -13,7 +13,7 @@
     {% for cle in ['led', 'ampoule'] %}{% set a = appareils[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
   </div>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
-    {% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = signaux[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+    {% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = '' %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
   </div>
 </main>
 {% endblock %}

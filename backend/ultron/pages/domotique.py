@@ -22,33 +22,29 @@ def _web():
     return web
 
 
-def _signal(cle: str) -> str:
-    return db.reglage(f"signal:{cle}")
 
 
 @router.get("/domotique", response_class=HTMLResponse)
 def page(request: Request) -> HTMLResponse:
     return _web().page(request, "domotique.html", active="domotique", persona="JARVIS", mode="domotique",
                        appareils=switchbot.etats(), couleurs=COULEURS, icones=ICONES, configure=switchbot.configure(), diag=switchbot.diagnostic(), tapo_ok=__import__("ultron.collectors.tapo", fromlist=["x"]).configure(),
-                       signaux={k: _signal(k) for k in ("clim", "chauffage", "tv")})
+                       signaux={})
 
 
 def _commande(cle: str, action: str, couleur: str = "") -> tuple[bool, str]:
     try:
-        msg = switchbot.commander(cle, action, couleur)
-        if switchbot.APPAREILS[cle][1] == "ir":
-            db.set_reglage(f"signal:{cle}", f"{'On' if action == 'on' else 'Off'} · {db.now_iso()[11:16]}")
-        return True, msg
+        return True, switchbot.commander(cle, action, couleur)
     except (RuntimeError, ValueError) as e:
         return False, str(e)
     except Exception as e:  # noqa: BLE001 - réseau, SwitchBot en panne
         return False, f"SwitchBot ne répond pas ({e.__class__.__name__})"
 
 
-def _carte(request: Request, cle: str, erreur: str = "") -> HTMLResponse:
+def _carte(request: Request, cle: str, erreur: str = "", signal: str = "") -> HTMLResponse:
+    """signal : retour de l'ordre infrarouge, affiché une fois (rien n'est gardé)."""
     a = switchbot.etats()[cle]
     return _web().fragment(request, "partials/domo_carte.html", a=a, couleurs=COULEURS, icones=ICONES,
-                           signal=_signal(cle), erreur=erreur)
+                           signal=signal, erreur=erreur)
 
 
 @router.post("/domotique/{cle}/basculer", response_class=HTMLResponse)
@@ -70,7 +66,8 @@ def commande(request: Request, cle: str, action: str, couleur: str = "") -> HTML
     if cle not in switchbot.APPAREILS or action not in ("on", "off", "couleur"):
         raise HTTPException(404)
     ok, msg = _commande(cle, action, couleur)
-    return _carte(request, cle, "" if ok else msg)
+    ir = ok and switchbot.APPAREILS[cle][1] == "ir"
+    return _carte(request, cle, "" if ok else msg, f"{'On' if action == 'on' else 'Off'} envoyé · {db.now_iso()[11:16]}" if ir else "")
 
 
 # --- API locale pour l'outil de Jarvis (modes/domotique/tools/switchbot.sh) -----------------
@@ -88,7 +85,7 @@ def api_etat(request: Request) -> str:
     if not switchbot.configure():
         lignes.append("SwitchBot non configuré : indisponible")
     for a in switchbot.etats().values():
-        etat = ("allumé" if a["allume"] else "éteint") + (" (état réel)" if a["reel"] else " (état inconnu : infrarouge)" if a["type"] == "ir" else " (non relu)")
+        etat = "état inconnu (infrarouge, sans retour)" if a["type"] == "ir" else ("allumé" if a["allume"] else "éteint") + (" (état réel)" if a["reel"] else " (non relu)")
         lignes.append(f"{a['cle']} | {a['nom']} | {etat}")
     return "\n".join(lignes)
 

@@ -10,15 +10,6 @@ CREATE TABLE IF NOT EXISTS taches (
   cree_le TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Planning perso (l'école vient de l'iCal, en lecture seule)
-CREATE TABLE IF NOT EXISTS evenements (
-  id INTEGER PRIMARY KEY,
-  titre TEXT NOT NULL,
-  debut TEXT NOT NULL,          -- ISO local, ex. 2026-12-15T19:30
-  fin TEXT DEFAULT '',
-  detail TEXT DEFAULT '',
-  note TEXT DEFAULT ''
-);
 
 -- Notes rattachées à un cours de l'école (clé = uid iCal + début)
 CREATE TABLE IF NOT EXISTS notes_cours (
@@ -26,38 +17,21 @@ CREATE TABLE IF NOT EXISTS notes_cours (
   note TEXT NOT NULL DEFAULT ''
 );
 
--- Offres : proposee -> en_cours -> candidatee ; ou ignoree / expiree
-CREATE TABLE IF NOT EXISTS offres (
+-- Démarchage : entreprises où Léo propose sa candidature (a_contacter -> contactee -> candidatee ; ou ignoree,
+-- dont seul le nom reste pour ne plus la proposer)
+CREATE TABLE IF NOT EXISTS entreprises (
   id INTEGER PRIMARY KEY,
-  url TEXT DEFAULT '',
-  titre TEXT NOT NULL DEFAULT '',
-  entreprise TEXT NOT NULL DEFAULT '',
-  type TEXT DEFAULT '',          -- Stage / Alternance
-  lieu TEXT DEFAULT '',
-  correspondance INTEGER,        -- % estimé par Ultron
-  colle TEXT DEFAULT '',
-  bloque TEXT DEFAULT '',
-  resume TEXT DEFAULT '',
-  source TEXT NOT NULL DEFAULT 'manuel',   -- manuel / auto
-  statut TEXT NOT NULL DEFAULT 'proposee',
-  lettre TEXT DEFAULT '',
-  suivi TEXT DEFAULT '',         -- côté Excel : Entretien / Refusé / réponse
-  date_envoi TEXT DEFAULT '',
+  nom TEXT NOT NULL,
+  cle TEXT NOT NULL UNIQUE,      -- nom en minuscules (même clé que le chat)
+  domaine TEXT DEFAULT '',       -- Cyber / Réseau / ESN / Éditeur / DSI
+  ville TEXT DEFAULT '',
+  site TEXT DEFAULT '',
+  statut TEXT NOT NULL DEFAULT 'a_contacter',
   cree_le TEXT NOT NULL DEFAULT (datetime('now')),
   maj_le TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Relances prévues (après « J'ai envoyé »)
-CREATE TABLE IF NOT EXISTS relances (
-  id INTEGER PRIMARY KEY,
-  entreprise TEXT NOT NULL,
-  offre_id INTEGER,
-  numero INTEGER NOT NULL,
-  date_prevue TEXT NOT NULL,     -- AAAA-MM-JJ
-  faite TEXT DEFAULT ''          -- date quand faite
-);
-
--- Dernière lecture de l'Excel OneDrive (source de vérité, jamais modifiée ici)
+-- Copie de l'Excel OneDrive (une seule ligne : la dernière ; mise à jour à chaque écriture d'Ultron)
 CREATE TABLE IF NOT EXISTS excel_lecture (
   id INTEGER PRIMARY KEY,
   lu_le TEXT NOT NULL,
@@ -104,13 +78,6 @@ CREATE TABLE IF NOT EXISTS cache (
   expire_le REAL NOT NULL
 );
 
--- État supposé des appareils IR (clim, chauffage, TV) et dernier état connu
-CREATE TABLE IF NOT EXISTS appareils (
-  cle TEXT PRIMARY KEY,
-  allume INTEGER NOT NULL DEFAULT 0,
-  couleur TEXT DEFAULT '',
-  maj_le TEXT NOT NULL DEFAULT (datetime('now'))
-);
 
 CREATE TABLE IF NOT EXISTS reglages (
   cle TEXT PRIMARY KEY,

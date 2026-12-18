@@ -1,9 +1,8 @@
-"""Candidatures : offres proposées, suivi (Excel = source de vérité), lettre, chat, relances.
+"""Candidatures : démarchage (entreprises où proposer sa candidature), suivi (Excel = seule source), chat.
 
-Règles : l'Excel n'est jamais supprimé ni recréé ; Ultron n'envoie aucun mail ;
-toute écriture passe par un récap validé par Léo. L'écriture dans l'Excel reste
-coupée (EXCEL_WRITE=0) tant que le test T3 sur une copie n'est pas validé :
-Ultron donne alors la ligne à recopier.
+Règles : l'Excel n'est jamais supprimé ni recréé ; Ultron n'envoie aucun mail et ne touche jamais LinkedIn ;
+toute écriture passe par un récap validé par Léo. Après chaque écriture réussie, Ultron met à jour sa propre
+copie de l'Excel (en base) sans le relire. « Actualiser » relit l'Excel, pour quand Léo l'a modifié à la main.
 """
 from __future__ import annotations
 
@@ -17,10 +16,12 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
-from .. import actions, claude, config, db, demandes
+from .. import claude, config, db, demandes
 
 router = APIRouter()
 URL = re.compile(r"https?://\S+")
+DOMAINES = ("Cyber", "Réseau", "ESN", "Éditeur", "DSI")
+STATUTS_E = {"a_contacter": "À contacter", "contactee": "Contactée", "candidatee": "Candidature envoyée"}
 
 
 def _web():
@@ -28,12 +29,12 @@ def _web():
     return web
 
 
-def contient_lien(q: str) -> bool:
-    return bool(URL.search(q))
-
-
 def cle(entreprise: str) -> str:
-    return re.sub(r"\s+", " ", entreprise.strip().lower())
+    return re.sub(r"\s+", " ", (entreprise or "").strip().lower())
+
+
+def _fr(iso: str) -> str:
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}" if re.match(r"\d{4}-\d{2}-\d{2}", iso or "") else (iso or "")
 
 
 # --- CV ---------------------------------------------------------------------------
@@ -83,65 +84,56 @@ async def cv_remplacer(fichier: UploadFile = File(...)) -> HTMLResponse:
         texte = ""
     if ext != ".txt":
         (config.CV_DIR / "cv.txt").write_text(texte, encoding="utf-8")
-    msg = "CV remplacé" + ("" if texte.strip() else " · texte illisible, Ultron ne pourra pas s'en servir")
-    if texte.strip() and reevaluer():
-        msg += " · offres réévaluées avec ce CV"
-    resp = HTMLResponse(_web().toast(msg))
+    resp = HTMLResponse(_web().toast("CV remplacé" + ("" if texte.strip() else " · texte illisible, Ultron ne pourra pas s'en servir")))
     resp.headers["HX-Refresh"] = "true"
     return resp
 
 
-PROMPT_REEVAL = """Compare chaque offre au CV de Léo (étudiant en cybersécurité, Ynov B2). N'invente rien.
-Réponds UNIQUEMENT par un bloc ```json : liste de
-{{"id":id,"correspondance":0-100,"colle":"ce qui colle (court)","bloque":"ce qui bloque (court)","resume":"2 phrases"}}
-Offres :
-{offres}
-CV :
-{cv}"""
-
-
-def a_reevaluer() -> list[dict]:
-    """Offres notées sans CV (« CV absent ») alors qu'il y en a un maintenant."""
-    if not cv_texte().strip():
-        return []
-    return db.rows("SELECT * FROM offres WHERE statut IN ('proposee','en_cours') AND "
-                   "(colle LIKE '%CV absent%' OR bloque LIKE '%CV absent%' OR resume LIKE '%CV absent%')")
-
-
-def reevaluer() -> int:
-    """Relance la comparaison au CV (Haiku, une demande) pour les offres notées sans CV. 0 si rien à faire."""
-    offres = a_reevaluer()
-    if not offres:
-        return 0
-    ids = {o["id"] for o in offres}
-
-    async def apres(did: int, res: claude.Resultat) -> None:
-        val = claude.premier_json(res.texte)
-        for t in val if isinstance(val, list) else []:
-            try:
-                oid = int(t.get("id"))
-                corr = int(t.get("correspondance"))
-            except (TypeError, ValueError, AttributeError):
-                continue
-            if oid in ids:
-                db.run("UPDATE offres SET correspondance=?, colle=?, bloque=?, resume=?, maj_le=datetime('now') WHERE id=?",
-                       corr, str(t.get("colle", ""))[:400], str(t.get("bloque", ""))[:400], str(t.get("resume", ""))[:1200], oid)
-    txt = "\n".join(f"id {o['id']} · {o['titre']} · {o['entreprise']} · {o['lieu']} · {o['url']} · {(o['resume'] or '')[:400]}" for o in offres)
-    return demandes.creer("candidatures", "recherche:reeval", "Réévaluer les offres avec ton CV",
-                          PROMPT_REEVAL.format(offres=txt, cv=cv_texte()[:5000]), apres)
-
-
-# --- Données de la page -------------------------------------------------------------
-
-def expirer() -> None:
-    limite = (db.now_local() - timedelta(days=10)).strftime("%Y-%m-%d %H:%M:%S")
-    db.run("UPDATE offres SET statut='expiree' WHERE statut='proposee' AND maj_le < ?", limite)
-
+# --- Copie de l'Excel (en base) -------------------------------------------------------
 
 def excel() -> tuple[list[dict], str]:
     r = db.row("SELECT lu_le, lignes FROM excel_lecture ORDER BY id DESC LIMIT 1")
     return (json.loads(r["lignes"]), r["lu_le"]) if r else ([], "")
 
+
+def _garder_copie(lignes: list[dict], quand: str) -> None:
+    """Une seule copie : la nouvelle remplace l'ancienne."""
+    db.run("INSERT INTO excel_lecture (lu_le, lignes) VALUES (?,?)", quand, json.dumps(lignes, ensure_ascii=False))
+    db.run("DELETE FROM excel_lecture WHERE id <> (SELECT max(id) FROM excel_lecture)")
+
+
+def copie_appliquer(ops: list[dict]) -> None:
+    """Reporte dans la copie ce qu'Ultron vient d'écrire dans l'Excel (mêmes règles que excel_maj)."""
+    lignes, lu_le = excel()
+    for o in ops:
+        t = o.get("op")
+        if t == "ajouter":
+            l = o["ligne"]
+            lignes.append({"feuille": o["feuille"], "entreprise": l.get("entreprise", ""), "poste": l.get("poste", ""),
+                           "lieu": l.get("lieu", ""), "statut": "Candidaté", "date_candidature": l.get("date", ""),
+                           "relance_1": l.get("relance_1", ""), "relance_1_faite": False,
+                           "relance_2": l.get("relance_2", ""), "relance_2_faite": False,
+                           "contact": "", "reponse": "", "lien": l.get("lien", "")})
+            continue
+        ligne = next((x for x in reversed(lignes) if cle(x.get("entreprise", "")) == cle(o.get("entreprise", ""))), None)
+        if not ligne:
+            continue
+        quand = str(o.get("date") or db.now_iso()[:10])[:10]
+        if t == "statut":
+            ligne["statut"] = o.get("statut", "")
+            if o.get("statut") == "Refusé":
+                ligne["reponse"] = f"Refus ({_fr(quand)})"
+        elif t == "relance":
+            for n in (1, 2, 3):
+                if not ligne.get(f"relance_{n}_faite"):
+                    ligne[f"relance_{n}"], ligne[f"relance_{n}_faite"] = quand, True
+                    if ligne.get("statut") == "Candidaté":
+                        ligne["statut"] = "Relancé"
+                    break
+    _garder_copie(lignes, lu_le or db.now_iso())
+
+
+# --- Mes candidatures (Excel) ------------------------------------------------------
 
 def _statut_affiche(statut: str, retard: bool) -> str:
     s = (statut or "").lower()
@@ -155,33 +147,23 @@ def _statut_affiche(statut: str, retard: bool) -> str:
 
 
 def mes_candidatures() -> list[dict]:
-    """Excel (source de vérité) + candidatures envoyées pas encore lues dans l'Excel."""
+    """Uniquement l'Excel (sa copie en base)."""
     lignes, _ = excel()
     retards = {cle(r["entreprise"]) for r in demandes.a_relancer() if r["retard"]}
-    out, vus = [], set()
+    out = []
     for l in lignes:
         ent = str(l.get("entreprise", "")).strip()
         if not ent:
             continue
         k = cle(ent)
-        vus.add(k)
-        out.append({"cle": k, "entreprise": ent, "poste": l.get("poste", ""), "lieu": l.get("lieu", ""),
-                    "statut": _statut_affiche(l.get("statut", ""), k in retards), "excel": l, "offre": None})
-    for o in db.rows("SELECT * FROM offres WHERE statut='candidatee' ORDER BY date_envoi DESC"):
-        k = cle(o["entreprise"])
-        offre_existante = next((c for c in out if c["cle"] == k), None)
-        if offre_existante:
-            offre_existante["offre"] = o
-            continue
-        out.insert(0, {"cle": k, "entreprise": o["entreprise"], "poste": o["titre"], "lieu": o["lieu"],
-                       "statut": _statut_affiche(o.get("suivi") or "Candidaté", k in retards), "excel": None, "offre": o})
-    for c in out:                                           # date du refus (« Refus (16/12/2026) » dans l'Excel)
-        c["refus_le"] = ""
-        if c["statut"] == "Refusé":
-            t = str((c["excel"] or {}).get("reponse", ""))
+        c = {"cle": k, "entreprise": ent, "poste": l.get("poste", ""), "lieu": l.get("lieu", ""),
+             "statut": _statut_affiche(l.get("statut", ""), k in retards), "excel": l, "refus_le": ""}
+        if c["statut"] == "Refusé":                          # date du refus (« Refus (16/12/2026) » dans l'Excel)
+            t = str(l.get("reponse", ""))
             mo = re.search(r"(\d{2})/(\d{2})/\d{4}", t) or re.search(r"\d{4}-(\d{2})-(\d{2})", t)
             if mo:
                 c["refus_le"] = f"{mo.group(1)}/{mo.group(2)}" if "/" in mo.group(0) else f"{mo.group(2)}/{mo.group(1)}"
+        out.append(c)
     ordre = {"Retard": 0, "Entretien": 1, "Candidaté": 2, "?": 3, "Refusé": 4}
     out.sort(key=lambda c: ordre.get(c["statut"], 3))
     return out
@@ -189,13 +171,11 @@ def mes_candidatures() -> list[dict]:
 
 def etapes(c: dict) -> list[tuple[str, str, bool]]:
     ex = c.get("excel") or {}
-    o = c.get("offre") or {}
-    envoi = ex.get("date_candidature") or o.get("date_envoi") or ""
-    rel = {r["numero"]: r for r in db.rows("SELECT * FROM relances WHERE lower(entreprise)=?", c["cle"])}
+    envoi = ex.get("date_candidature") or ""
     out = [("Envoi", _jj(envoi) or "—", bool(envoi))]
     for n in (1, 2):
-        d = ex.get(f"relance_{n}") or (rel.get(n) or {}).get("date_prevue", "")
-        faite = bool(ex.get(f"relance_{n}_faite") or (rel.get(n) or {}).get("faite"))
+        d = ex.get(f"relance_{n}") or ""
+        faite = bool(ex.get(f"relance_{n}_faite"))
         en_retard = d and not faite and d < db.now_local().date().isoformat()
         out.append((f"Relance {n}", (_jj(d) + (" !" if en_retard else "")) if d else "—", faite))
     rep = ex.get("reponse") or ("refus" if "refus" in str(ex.get("statut", "")).lower() else "")
@@ -207,39 +187,58 @@ def _jj(iso: str) -> str:
     return f"{iso[8:10]}/{iso[5:7]}" if re.match(r"\d{4}-\d{2}-\d{2}", iso or "") else (iso or "")
 
 
-def _ctx(sel: str = "") -> dict:
-    expirer()
-    offres = db.rows("SELECT * FROM offres WHERE statut IN ('proposee','en_cours') ORDER BY statut='en_cours' DESC, id DESC")
+# --- Démarchage : entreprises ------------------------------------------------------
+
+def entreprises(statut: str = "") -> list[dict]:
+    if statut:
+        return db.rows("SELECT * FROM entreprises WHERE statut=? ORDER BY nom COLLATE NOCASE", statut)
+    return db.rows("SELECT * FROM entreprises WHERE statut IN ('a_contacter','contactee') "
+                   "ORDER BY statut='contactee', nom COLLATE NOCASE")
+
+
+def entreprise(eid: int) -> dict | None:
+    e = db.row("SELECT * FROM entreprises WHERE id=?", eid)
+    if e:
+        e["statut_affiche"] = STATUTS_E.get(e["statut"], e["statut"])
+    return e
+
+
+def _ctx(sel: str = "", onglet: str = "a_contacter") -> dict:
     cands = mes_candidatures()
-    lignes, lu_le = excel()
+    _, lu_le = excel()
+    onglet = onglet if onglet in ("a_contacter", "contactee") else "a_contacter"
     choix = None
-    if sel.startswith("o"):
-        choix = {"type": "offre", "o": db.row("SELECT * FROM offres WHERE id=?", int(sel[1:]))}
-    elif cands:
+    if sel.startswith("e") and sel[1:].isdigit():
+        e = entreprise(int(sel[1:]))
+        choix = {"type": "entreprise", "e": e} if e else None
+    if not choix and cands:
         c = next((x for x in cands if x["cle"] == sel), None) or next((x for x in cands if x["statut"] != "Refusé"), cands[0])
         choix = {"type": "cand", "c": c}
-    return {"offres": offres, "cands": cands, "lu_le": lu_le, "choix": choix, "cv": cv_info(),
-            "excel_ok": bool(config.EXCEL_URI), "ecriture": config.EXCEL_WRITE}
+    n = {r["statut"]: r["n"] for r in db.rows("SELECT statut, count(*) n FROM entreprises GROUP BY statut")}
+    return {"cands": cands, "lu_le": lu_le, "choix": choix, "cv": cv_info(), "onglet": onglet,
+            "entreprises": entreprises(onglet), "n_e": n, "dem_liste": _liste_en_cours(),
+            "excel_ok": bool(config.EXCEL_URI), "ecriture": config.EXCEL_WRITE, "statuts_e": STATUTS_E}
 
 
 @router.get("/candidatures", response_class=HTMLResponse)
-def page(request: Request, sel: str = "") -> HTMLResponse:
-    ctx = _ctx(sel)
-    if ctx["choix"] and ctx["choix"]["type"] == "cand":
-        ctx.update(_fiche(ctx["choix"]["c"]))
-    elif ctx["choix"] and ctx["choix"]["o"]:
-        did = db.reglage(f"lettre:{ctx['choix']['o']['id']}")
-        ctx["dem"] = demandes.lire(int(did)) if did else None
+def page(request: Request, sel: str = "", onglet: str = "a_contacter") -> HTMLResponse:
+    ctx = _ctx(sel, onglet)
+    if ctx["choix"]:
+        ctx.update(_fiche(ctx["choix"]))
     return _web().page(request, "candidatures.html", active="candidatures", persona="ULTRON", mode="candidatures", **ctx)
 
 
-def _fiche(c: dict) -> dict:
-    return {"c": c, "etapes": etapes(c), "messages": chat_messages(c["cle"]), "cv": cv_info()}
+def _fiche(choix: dict) -> dict:
+    if choix["type"] == "cand":
+        c = choix["c"]
+        return {"c": c, "etapes": etapes(c), "messages": chat_messages(c["cle"])}
+    e = choix["e"]
+    return {"e": e, "messages": chat_messages(cle(e["nom"]))}
 
 
-@router.get("/candidatures/offres", response_class=HTMLResponse)
-def bloc_offres(request: Request) -> HTMLResponse:
-    return _web().fragment(request, "partials/cand_offres.html", **_ctx())
+@router.get("/candidatures/demarchage", response_class=HTMLResponse)
+def bloc_demarchage(request: Request, onglet: str = "a_contacter") -> HTMLResponse:
+    return _web().fragment(request, "partials/cand_demarchage.html", **_ctx(onglet=onglet))
 
 
 @router.get("/candidatures/liste", response_class=HTMLResponse)
@@ -252,19 +251,152 @@ def fiche(request: Request, k: str) -> HTMLResponse:
     c = next((x for x in mes_candidatures() if x["cle"] == k), None)
     if not c:
         return HTMLResponse('<div class="sub">Candidature introuvable.</div>')
-    resp = _web().fragment(request, "partials/cand_fiche.html", **_fiche(c))
+    resp = _web().fragment(request, "partials/cand_fiche.html", **_fiche({"type": "cand", "c": c}), cv=cv_info())
     resp.headers["HX-Trigger-After-Settle"] = json.dumps({"ultron-sel": k})
     return resp
 
 
-# --- Actualiser : relire l'Excel (lecture seule) ---------------------------------------
+@router.get("/candidatures/entreprise/{eid}", response_class=HTMLResponse)
+def fiche_entreprise(request: Request, eid: int) -> HTMLResponse:
+    e = entreprise(eid)
+    if not e:
+        return HTMLResponse('<div class="sub">Entreprise introuvable.</div>')
+    resp = _web().fragment(request, "partials/cand_entreprise.html", **_fiche({"type": "entreprise", "e": e}), cv=cv_info())
+    resp.headers["HX-Trigger-After-Settle"] = json.dumps({"ultron-sel": f"e{eid}"})
+    return resp
+
+
+def _rafraichir(resp: HTMLResponse) -> HTMLResponse:
+    resp.headers["HX-Trigger"] = json.dumps({"ultron-demarchage": "", "ultron-maj": ""})
+    return resp
+
+
+@router.post("/candidatures/entreprise/{eid}/statut", response_class=HTMLResponse)
+def statut_entreprise(request: Request, eid: int, statut: str = Form(...)) -> HTMLResponse:
+    e = entreprise(eid)
+    if not e or statut not in ("a_contacter", "contactee"):
+        return HTMLResponse("")
+    db.run("UPDATE entreprises SET statut=?, maj_le=datetime('now') WHERE id=?", statut, eid)
+    return _rafraichir(fiche_entreprise(request, eid))
+
+
+@router.post("/candidatures/entreprise/{eid}/ignorer", response_class=HTMLResponse)
+def ignorer_entreprise(eid: int) -> HTMLResponse:
+    """Ignorée : le chat et les infos partent ; seul le nom reste, pour ne plus la proposer."""
+    e = entreprise(eid)
+    if not e:
+        return HTMLResponse("")
+    db.run("DELETE FROM messages WHERE candidature=?", cle(e["nom"]))
+    db.run("UPDATE entreprises SET statut='ignoree', domaine='', ville='', site='', maj_le=datetime('now') WHERE id=?", eid)
+    resp = HTMLResponse(_web().toast(f"{e['nom']} ignorée : elle ne sera plus proposée"))
+    resp.headers["HX-Trigger"] = json.dumps({"ultron-demarchage": ""})
+    resp.headers["HX-Redirect"] = "/candidatures"
+    return resp
+
+
+@router.get("/candidatures/entreprise/{eid}/recap", response_class=HTMLResponse)
+def recap_candidature(request: Request, eid: int, poste: str = "", type_: str = "Alternance", lien: str = "") -> HTMLResponse:
+    e = entreprise(eid)
+    auj = db.now_local().date()
+    return _web().fragment(request, "partials/cand_recap.html", e=e, auj=auj, poste=poste, type_=type_, lien=lien,
+                           r1=auj + timedelta(days=7), r2=auj + timedelta(days=14), ecriture=config.EXCEL_WRITE)
+
+
+@router.post("/candidatures/entreprise/{eid}/candidater", response_class=HTMLResponse)
+def candidater(request: Request, eid: int, poste: str = Form(""), type_: str = Form("Alternance"), lien: str = Form("")) -> HTMLResponse:
+    """Après le récap validé : ligne ajoutée à l'Excel, relances prévues écrites dedans."""
+    e = entreprise(eid)
+    if not e:
+        return HTMLResponse("")
+    auj = db.now_local().date()
+    r1, r2 = auj + timedelta(days=7), auj + timedelta(days=14)
+    feuille = "Stages" if type_ == "Stage" else "Alternances"
+    ligne = {"entreprise": e["nom"], "poste": poste.strip()[:160] or f"{type_} (candidature spontanée)", "date": auj.isoformat(),
+             "relance_1": r1.isoformat(), "relance_2": r2.isoformat(), "lien": lien.strip()[:300], "lieu": e["ville"]}
+    db.run("UPDATE entreprises SET statut='candidatee', maj_le=datetime('now') WHERE id=?", eid)
+    k = cle(e["nom"])
+    db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "recap",
+           f"Candidature envoyée le {auj:%d/%m}. Relances prévues : {r1:%d/%m} et {r2:%d/%m}.")
+    suite = ecrire_excel([{"op": "ajouter", "feuille": feuille, "ligne": ligne}], e["nom"], k)
+    resp = HTMLResponse(_web().toast("Candidature enregistrée" + suite))
+    resp.headers["HX-Redirect"] = f"/candidatures?sel=e{eid}"
+    return resp
+
+
+PROMPT_LISTE = """Léo, étudiant en cybersécurité (Ynov, B2), cherche une alternance (septembre 2027) ou un stage (juin 2027).
+Il démarche lui-même les entreprises sur LinkedIn : il lui faut une liste de NOMS d'entreprises où proposer sa candidature.
+Zone : métropole lilloise (Lille, Villeneuve-d'Ascq, Roubaix, Tourcoing, Marcq-en-Barœul, Lesquin…) et Valenciennois / Douaisis
+(Valenciennes, Douai, Orchies…). Aucune porte fermée : cybersécurité, réseau et infrastructure, ESN et conseil, éditeurs et
+hébergeurs, intégrateurs et infogérance, et grandes entreprises de la région qui ont un service informatique (DSI).
+Cherche sur le web (WebSearch, jamais LinkedIn). Donne seulement des entreprises réelles, avec un site ou une implantation
+vérifiable dans la zone. {focus}
+Exclus celles-ci, déjà connues : {deja}.
+Réponds UNIQUEMENT par un bloc ```json : liste d'au plus 25 objets
+{{"nom":"...","domaine":"Cyber|Réseau|ESN|Éditeur|DSI","ville":"...","site":"https://..."}}"""
+
+
+def _liste_en_cours() -> dict | None:
+    did = db.reglage("demarchage:demande")
+    d = demandes.lire(int(did)) if did and did.isdigit() else None
+    return d if d and d["statut"] != "fini" else None
+
+
+def lancer_liste(domaine: str = "") -> int:
+    deja = sorted({r["nom"] for r in db.rows("SELECT nom FROM entreprises")} | {c["entreprise"] for c in mes_candidatures()})
+    focus = f"Cette fois, concentre-toi sur le domaine « {domaine} »." if domaine in DOMAINES else ""
+
+    async def apres(did: int, res: claude.Resultat) -> None:
+        val = claude.premier_json(res.texte)
+        lst = val if isinstance(val, list) else []
+        connus = {cle(n) for n in deja}
+        n = 0
+        for x in lst:
+            if not isinstance(x, dict) or not str(x.get("nom", "")).strip():
+                continue
+            nom = str(x["nom"]).strip()[:80]
+            if cle(nom) in connus:
+                continue
+            dom = x.get("domaine") if x.get("domaine") in DOMAINES else ""
+            site = str(x.get("site", ""))[:200]
+            db.run("INSERT OR IGNORE INTO entreprises (nom, cle, domaine, ville, site) VALUES (?,?,?,?,?)",
+                   nom, cle(nom), dom, str(x.get("ville", ""))[:60], site if site.startswith("http") and "linkedin" not in site else "")
+            connus.add(cle(nom))
+            n += 1
+        db.run("UPDATE demandes SET reponse=? WHERE id=?", f"{n} entreprise(s) ajoutée(s) à la liste.", did)
+
+    did = demandes.creer("candidatures", "demarchage", "Compléter la liste des entreprises",
+                         demandes.entete("candidatures") + PROMPT_LISTE.format(focus=focus, deja=", ".join(deja) or "aucune"), apres)
+    db.set_reglage("demarchage:demande", str(did))
+    return did
+
+
+@router.post("/candidatures/completer", response_class=HTMLResponse)
+def completer(request: Request, domaine: str = Form("")) -> HTMLResponse:
+    if not _liste_en_cours():
+        lancer_liste(domaine)
+    return bloc_demarchage(request)
+
+
+@router.post("/candidatures/entreprise/ajouter", response_class=HTMLResponse)
+def ajouter_entreprise(request: Request, nom: str = Form(...), domaine: str = Form(""), ville: str = Form("")) -> HTMLResponse:
+    """Ajout à la main (une entreprise vue ailleurs)."""
+    nom = nom.strip()[:80]
+    if nom:
+        db.run("INSERT INTO entreprises (nom, cle, domaine, ville) VALUES (?,?,?,?) "
+               "ON CONFLICT(cle) DO UPDATE SET statut='a_contacter', maj_le=datetime('now')",
+               nom, cle(nom), domaine if domaine in DOMAINES else "", ville.strip()[:60])
+    return bloc_demarchage(request)
+
+
+# --- Actualiser : relire l'Excel (lecture seule, seulement à la demande) ----------------
 
 PROMPT_EXCEL = """Lis l'Excel « Suivi de Candidatures.xlsx » de Léo sur OneDrive, en LECTURE SEULE (n'écris rien).
 {ou}
 Lis les feuilles « Stages » et « Alternances ». Pour chaque ligne remplie, donne un objet JSON :
 {{"feuille":"Stages","ligne":3,"entreprise":"...","poste":"...","lieu":"...","statut":"...","date_candidature":"AAAA-MM-JJ",
  "relance_1":"AAAA-MM-JJ","relance_1_faite":false,"relance_2":"AAAA-MM-JJ","relance_2_faite":false,"contact":"...","reponse":"...","lien":"..."}}
-Mets "" quand une case est vide. Les dates au format AAAA-MM-JJ. Réponds UNIQUEMENT par un bloc ```json contenant la liste."""
+Une relance marquée « (prévue) » n'est pas faite. Mets "" quand une case est vide. Les dates au format AAAA-MM-JJ.
+Réponds UNIQUEMENT par un bloc ```json contenant la liste."""
 
 
 def lancer_lecture_excel() -> int:
@@ -276,8 +408,7 @@ def lancer_lecture_excel() -> int:
         lignes = val if isinstance(val, list) else [val] if isinstance(val, dict) else []
         lignes = [l for l in lignes if isinstance(l, dict) and l.get("entreprise")]
         if lignes:
-            db.run("INSERT INTO excel_lecture (lu_le, lignes) VALUES (?,?)", db.now_iso(), json.dumps(lignes, ensure_ascii=False))
-            db.run("DELETE FROM excel_lecture WHERE id NOT IN (SELECT id FROM excel_lecture ORDER BY id DESC LIMIT 5)")
+            _garder_copie(lignes, db.now_iso())
         else:
             db.run("UPDATE demandes SET statut='erreur', reponse='Excel lu mais aucune ligne reconnue.' WHERE id=?", did)
 
@@ -290,215 +421,7 @@ async def actualiser(request: Request) -> HTMLResponse:
     return _web().fragment(request, "partials/demande.html", d=demandes.lire(did), cible="flottant")
 
 
-# --- Ajouter une offre par lien / chercher des offres --------------------------------
-
-PROMPT_OFFRE = """Léo (étudiant en cybersécurité, Lille) a collé le lien d'une offre : {url}
-Lis la page de l'offre (WebFetch). Compare-la à son CV ci-dessous.
-Réponds UNIQUEMENT par un bloc ```json :
-{{"url":"{url}","titre":"...","entreprise":"...","type":"Stage|Alternance","lieu":"...","correspondance":0-100,
- "colle":"ce qui colle avec le CV (court)","bloque":"ce qui peut bloquer (court)","resume":"3 phrases sur le poste"}}
-N'invente rien : si une info manque sur la page, mets "". Si la page est illisible, mets "titre":"" .
-CV de Léo :
-{cv}"""
-
-
-def lire_offre_depuis_lien(question: str) -> int:
-    url = URL.search(question).group(0).rstrip(").,;")
-
-    async def apres(did: int, res: claude.Resultat) -> None:
-        o = claude.premier_json(res.texte)
-        if isinstance(o, list):
-            o = o[0] if o else None
-        if isinstance(o, dict) and o.get("titre"):
-            o["url"] = url
-            actions.ajouter_offre(o, "manuel")
-        else:
-            db.run("UPDATE demandes SET statut='erreur', reponse='offre illisible : vérifie le lien.' WHERE id=?", did)
-
-    cv = cv_texte()[:6000] or "(aucun CV enregistré : n'évalue pas la correspondance, mets null)"
-    return demandes.creer("candidatures", "offre", "Lire l'offre : " + url[:80], PROMPT_OFFRE.format(url=url, cv=cv), apres)
-
-
-PROMPT_RECHERCHE = """Cherche sur le web des offres RÉCENTES (moins de 15 jours) pour Léo, étudiant en cybersécurité près de Lille :
-stage (juin 2027) ou alternance (septembre 2027), en cybersécurité, réseau ou systèmes, à Lille et sa métropole.
-Sources publiques uniquement (sites d'entreprises, Welcome to the Jungle, HelloWork, Indeed, APEC…). JAMAIS LinkedIn.
-Exclus ces entreprises déjà contactées : {deja}.
-Garde au plus 5 offres dont tu as lu la page. Pour chacune, compare au CV ci-dessous.
-Réponds UNIQUEMENT par un bloc ```json : liste de
-{{"url":"...","titre":"...","entreprise":"...","type":"Stage|Alternance","lieu":"...","correspondance":0-100,"colle":"...","bloque":"...","resume":"..."}}
-CV :
-{cv}"""
-
-
-PROMPT_TRI = """Voici des offres d'alternance autour de Lille (API officielle La bonne alternance, {heure}), déjà filtrées
-sur les métiers informatiques. Léo est étudiant en cybersécurité (Ynov B2). Compare chaque offre à son CV.
-Garde seulement celles qui ont un vrai rapport avec la cybersécurité, le réseau, les systèmes ou le support IT (au plus 8).
-N'invente rien : uniquement ce qui est écrit dans l'offre et le CV.
-Réponds UNIQUEMENT par un bloc ```json : liste de
-{{"i":numéro,"correspondance":0-100,"colle":"ce qui colle (court)","bloque":"ce qui bloque (court)","resume":"2 phrases"}}
-Offres :
-{offres}
-CV :
-{cv}"""
-
-
-def lancer_recherche() -> int:
-    """Offres du jour : API La bonne alternance (sans quota), puis tri par Claude (une demande).
-    Sans clé API : ancienne recherche web par Claude."""
-    from ..collectors import lba
-    deja = sorted({c["entreprise"] for c in mes_candidatures()} |
-                  {o["entreprise"] for o in db.rows("SELECT entreprise FROM offres") if o["entreprise"]})
-    if lba.configure():
-        d = lba.recherche()
-        connus = {r["url"] for r in db.rows("SELECT url FROM offres")}
-        deja_n = {lba._norm(e) for e in deja}
-        cands = [o for o in (d.valeur or []) if o["url"] not in connus and lba._norm(o["entreprise"]) not in deja_n][:25]
-        if not d.ok:
-            return demandes.creer_local("candidatures", "recherche", "Chercher des offres",
-                                        f"La bonne alternance indisponible : {d.erreur}", erreur=True)
-        if not cands:
-            return demandes.creer_local("candidatures", "recherche", "Chercher des offres",
-                                        f"Aucune nouvelle offre pertinente sur La bonne alternance ({d.heure}).")
-
-        async def apres_tri(did: int, res: claude.Resultat) -> None:
-            val = claude.premier_json(res.texte)
-            lst = val if isinstance(val, list) else []
-            n = 0
-            for t in lst:
-                try:
-                    o = cands[int(t.get("i")) - 1]
-                except (TypeError, ValueError, IndexError, AttributeError):
-                    continue
-                actions.ajouter_offre(dict(o, correspondance=t.get("correspondance"), colle=t.get("colle", ""),
-                                           bloque=t.get("bloque", ""), resume=t.get("resume", "")), "lba")
-                n += 1
-            db.run("UPDATE demandes SET reponse=? WHERE id=?",
-                   f"{n} offre(s) sur {len(cands)} gardée(s) (La bonne alternance, {d.heure}).", did)
-
-        offres = "\n".join(f"{k}. {o['titre']} · {o['entreprise']} · {o['lieu']} · début {o['debut'] or '?'} · {o['description'][:500]}"
-                           for k, o in enumerate(cands, 1))
-        prompt = PROMPT_TRI.format(heure=d.heure, offres=offres, cv=cv_texte()[:5000] or "(CV absent)")
-        return demandes.creer("candidatures", "recherche", "Trier les offres du jour", prompt, apres_tri)
-
-    async def apres(did: int, res: claude.Resultat) -> None:
-        val = claude.premier_json(res.texte)
-        lst = val if isinstance(val, list) else [val] if isinstance(val, dict) else []
-        n = 0
-        for o in lst:
-            if isinstance(o, dict) and o.get("url") and o.get("titre") and "linkedin" not in o["url"]:
-                actions.ajouter_offre(o, "auto")
-                n += 1
-        db.run("UPDATE demandes SET reponse=? WHERE id=?", f"{n} offre(s) ajoutée(s) à « Proposées pour toi ».\n\n" + res.texte, did)
-
-    prompt = PROMPT_RECHERCHE.format(deja=", ".join(deja) or "aucune", cv=cv_texte()[:5000] or "(CV absent)")
-    return demandes.creer("candidatures", "recherche", "Chercher des offres", prompt, apres)
-
-
-@router.post("/candidatures/chercher", response_class=HTMLResponse)
-async def chercher(request: Request) -> HTMLResponse:
-    did = lancer_recherche()
-    return _web().fragment(request, "partials/demande.html", d=demandes.lire(did), cible="flottant")
-
-
-# --- Cycle d'une offre --------------------------------------------------------------------
-
-PROMPT_LETTRE = """Rédige la lettre de motivation de Léo Dupuy pour cette offre, en suivant à la lettre la partie « Écriture » de ton CLAUDE.md.
-Si l'offre a une URL, lis-la d'abord (WebFetch) pour trouver les missions précises.
-Pas d'adresse ni d'objet. Réponds uniquement par la lettre, sans commentaire.
-Offre :
-{offre}
-CV de Léo :
-{cv}"""
-
-
-def _lancer_lettre(oid: int) -> int:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    offre = json.dumps({k: o[k] for k in ("titre", "entreprise", "type", "lieu", "resume", "colle", "bloque", "url")}, ensure_ascii=False)
-
-    async def apres(did: int, res: claude.Resultat) -> None:
-        db.run("UPDATE offres SET lettre=?, maj_le=datetime('now') WHERE id=?", res.texte.strip(), oid)
-
-    db.set_reglage(f"lettre:{oid}", "")
-    did = demandes.creer("candidatures", f"lettre:{oid}", f"Lettre · {o['entreprise']}",
-                         PROMPT_LETTRE.format(offre=offre, cv=cv_texte()[:6000] or "(CV absent : dis-le en une ligne au lieu d'écrire la lettre)"), apres)
-    db.set_reglage(f"lettre:{oid}", str(did))
-    return did
-
-
-@router.post("/candidatures/offre/{oid}/candidater", response_class=HTMLResponse)
-def candidater(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    if not o:
-        return HTMLResponse("")
-    if o["statut"] == "proposee":
-        db.run("UPDATE offres SET statut='en_cours', maj_le=datetime('now') WHERE id=?", oid)
-    if not o["lettre"] and not _lettre_en_cours(oid):
-        _lancer_lettre(oid)
-    return panneau_offre(request, oid, entete_maj=True)
-
-
-def _lettre_en_cours(oid: int) -> int | None:
-    did = db.reglage(f"lettre:{oid}")
-    if did:
-        d = db.row("SELECT statut FROM demandes WHERE id=?", int(did))
-        if d and d["statut"] == "en_cours":
-            return int(did)
-    return None
-
-
-@router.get("/candidatures/offre/{oid}/apercu", response_class=HTMLResponse)
-def apercu_offre(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    if not o:
-        return HTMLResponse('<div class="sub">Offre introuvable.</div>')
-    return _web().fragment(request, "partials/cand_apercu.html", o=o)
-
-
-@router.get("/candidatures/offre/{oid}", response_class=HTMLResponse)
-def panneau_offre(request: Request, oid: int, entete_maj: bool = False) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    did = db.reglage(f"lettre:{oid}")
-    dem = demandes.lire(int(did)) if did else None
-    resp = _web().fragment(request, "partials/cand_offre.html", o=o, dem=dem)
-    if entete_maj:
-        resp.headers["HX-Trigger"] = "ultron-offres"
-    return resp
-
-
-@router.post("/candidatures/offre/{oid}/regenerer", response_class=HTMLResponse)
-def regenerer(request: Request, oid: int) -> HTMLResponse:
-    db.run("UPDATE offres SET lettre='' WHERE id=?", oid)
-    _lancer_lettre(oid)
-    return panneau_offre(request, oid)
-
-
-@router.post("/candidatures/offre/{oid}/ignorer", response_class=HTMLResponse)
-def ignorer(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT statut FROM offres WHERE id=?", oid)
-    db.set_reglage(f"avant_ignore:{oid}", o["statut"] if o else "proposee")
-    db.run("UPDATE offres SET statut='ignoree', maj_le=datetime('now') WHERE id=?", oid)
-    resp = HTMLResponse(_web().toast("Offre ignorée : elle ne reviendra plus", f"/candidatures/offre/{oid}/restaurer"))
-    resp.headers["HX-Trigger"] = "ultron-offres"
-    return resp
-
-
-@router.post("/candidatures/offre/{oid}/restaurer", response_class=HTMLResponse)
-def restaurer(oid: int) -> HTMLResponse:
-    db.run("UPDATE offres SET statut=?, maj_le=datetime('now') WHERE id=?", db.reglage(f"avant_ignore:{oid}", "proposee"), oid)
-    resp = HTMLResponse("")
-    resp.headers["HX-Trigger"] = "ultron-offres"
-    return resp
-
-
-@router.get("/candidatures/offre/{oid}/recap", response_class=HTMLResponse)
-def recap_envoi(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    auj = db.now_local().date()
-    return _web().fragment(request, "partials/cand_recap.html", o=o, auj=auj,
-                           r1=auj + timedelta(days=7), r2=auj + timedelta(days=14),
-                           feuille="Alternances" if "altern" in (o["type"] or "").lower() else "Stages",
-                           ecriture=config.EXCEL_WRITE)
-
+# --- Écriture dans l'Excel ------------------------------------------------------------
 
 PROMPT_ECRIRE = """Mets à jour l'Excel « Suivi de Candidatures.xlsx » de Léo (OneDrive) avec des modifications qu'il a validées.
 Procédure stricte, dans cet ordre :
@@ -524,10 +447,10 @@ def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
     (TRAVAIL / f"{num}.json").write_text(json.dumps(ops, ensure_ascii=False), encoding="utf-8")
 
     async def apres(did: int, res: claude.Resultat) -> None:
-        if not res.texte.strip().startswith("OK"):
-            db.run("UPDATE demandes SET statut='erreur' WHERE id=?", did)
+        if res.texte.strip().startswith("OK"):
+            copie_appliquer(ops)                 # la copie suit, sans relire l'Excel
         else:
-            lancer_lecture_excel()             # relit l'Excel : la page affiche tout de suite le nouvel état
+            db.run("UPDATE demandes SET statut='erreur' WHERE id=?", did)
         for f in (TRAVAIL / f"{num}.json", TRAVAIL / f"{num}.xlsx"):
             f.unlink(missing_ok=True)
 
@@ -538,42 +461,12 @@ def ecrire_excel(ops: list[dict], libelle: str, k: str = "") -> str:
     return " · Excel en cours de mise à jour"
 
 
-@router.post("/candidatures/offre/{oid}/envoye", response_class=HTMLResponse)
-def envoye(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    if not o:
-        return HTMLResponse("")
-    auj = db.now_local().date()
-    r1, r2 = auj + timedelta(days=7), auj + timedelta(days=14)
-    db.run("UPDATE offres SET statut='candidatee', date_envoi=?, maj_le=datetime('now') WHERE id=?", auj.isoformat(), oid)
-    for n, d in ((1, r1), (2, r2)):
-        db.run("INSERT INTO relances (entreprise, offre_id, numero, date_prevue) VALUES (?,?,?,?)", o["entreprise"], oid, n, d.isoformat())
-        db.run("INSERT INTO evenements (titre, debut, detail) VALUES (?,?,?)", f"Relance {n} · {o['entreprise']}", f"{d}T10:00", "ajoutée par Ultron")
-    feuille = "Alternances" if "altern" in (o["type"] or "").lower() else "Stages"
-    ligne = {"entreprise": o["entreprise"], "poste": o["titre"], "date": auj.isoformat(),
-             "relance_1": r1.isoformat(), "relance_2": r2.isoformat(), "lien": o["url"]}
-    k = cle(o["entreprise"])
-    db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "ultron",
-           f"Candidature enregistrée le {auj:%d/%m}. Relances au planning : {r1:%d/%m} et {r2:%d/%m}.")
-    suite = ecrire_excel([{"op": "ajouter", "feuille": feuille, "ligne": ligne}], o["entreprise"], k)
-    if "reporter" in suite:
-        txt = " | ".join(str(v) for v in (auj.strftime("%d/%m/%Y"), o["titre"], o["entreprise"], "Candidaté", o["url"]))
-        db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "ultron",
-               f"Écriture Excel désactivée. Ligne à recopier dans l'onglet « {feuille} » :\n```brouillon\n{txt}\n```")
-    msg = "Candidature enregistrée" + suite
-    resp = HTMLResponse(_web().toast(msg))
-    resp.headers["HX-Trigger"] = json.dumps({"ultron-offres": "", "ultron-maj": ""})
-    resp.headers["HX-Redirect"] = f"/candidatures?sel={k}"
-    return resp
+# --- Chat (entreprise démarchée ou candidature) ----------------------------------------
 
+RACCOURCIS = [("Qui contacter ?", "Qui contacter chez eux pour une alternance ou un stage (poste, service) ? Donne-moi une recherche LinkedIn toute prête à faire moi-même."),
+              ("Message d'approche", "Écris-moi un message LinkedIn court pour proposer ma candidature en alternance (cybersécurité)."),
+              ("Lettre de motivation", "Rédige ma lettre de motivation pour une candidature spontanée chez eux.")]
 
-@router.get("/candidatures/offre/{oid}/lettre", response_class=HTMLResponse)
-def lettre_imprimable(request: Request, oid: int) -> HTMLResponse:
-    o = db.row("SELECT * FROM offres WHERE id=?", oid)
-    return _web().fragment(request, "lettre_print.html", o=o, auj=db.now_local().date())
-
-
-# --- Chat de candidature ---------------------------------------------------------------
 
 def chat_messages(k: str) -> list[dict]:
     out = []
@@ -592,35 +485,46 @@ def chat_messages(k: str) -> list[dict]:
     return out
 
 
-def _prompt_chat(c: dict, question: str) -> str:
-    hist = db.rows("SELECT role, texte FROM messages WHERE candidature=? AND role IN ('moi','ultron','recap') ORDER BY id DESC LIMIT 16", c["cle"])
+def _sujet(k: str) -> dict | None:
+    """La candidature (Excel) ou l'entreprise démarchée derrière une clé de chat."""
+    c = next((x for x in mes_candidatures() if x["cle"] == k), None)
+    if c:
+        return {"entreprise": c["entreprise"], "candidature": {"poste": c["poste"], "statut": c["statut"]}, "ligne_excel": c["excel"]}
+    e = db.row("SELECT * FROM entreprises WHERE cle=?", k)
+    if e:
+        return {"entreprise": e["nom"], "demarchage": {k2: e[k2] for k2 in ("domaine", "ville", "site", "statut")}}
+    return None
+
+
+def _prompt_chat(k: str, sujet: dict, question: str) -> str:
+    hist = db.rows("SELECT role, texte FROM messages WHERE candidature=? AND role IN ('moi','ultron','recap') ORDER BY id DESC LIMIT 16", k)
     hist.reverse()
-    anciens = db.row("SELECT count(*) n FROM messages WHERE candidature=? AND role IN ('moi','ultron')", c["cle"])["n"]
-    ctx = {"candidature": {"entreprise": c["entreprise"], "poste": c["poste"], "statut": c["statut"]},
-           "ligne_excel": c.get("excel"), "offre": {k: (c.get("offre") or {}).get(k) for k in ("titre", "url", "resume", "lettre", "date_envoi")},
-           "historique": hist, "messages_plus_anciens_non_inclus": max(0, anciens - 16)}
-    return (demandes.entete("candidatures · chat " + c["entreprise"])
-            + "Contexte de cette candidature :\n```json\n" + json.dumps(ctx, ensure_ascii=False, default=str)[:20000] + "\n```\n"
+    anciens = db.row("SELECT count(*) n FROM messages WHERE candidature=? AND role IN ('moi','ultron')", k)["n"]
+    ctx = dict(sujet, historique=hist, messages_plus_anciens_non_inclus=max(0, anciens - 16))
+    return (demandes.entete("candidatures · chat " + sujet["entreprise"])
+            + "Contexte :\n```json\n" + json.dumps(ctx, ensure_ascii=False, default=str)[:20000] + "\n```\n"
             + "CV de Léo :\n" + (cv_texte()[:5000] or "(absent)") + "\n\n" + demandes.ACTIONS_DOC
             + "\nSi Léo colle un mail reçu : dis ce qu'il signifie, propose une réponse en ```brouillon et l'action statut_candidature."
+            + "\nUne lettre ou un message à envoyer : dans un bloc ```brouillon. Jamais LinkedIn toi-même : donne une recherche à faire."
             + "\nRéponds court, en français.\n\nMessage de Léo : " + question)
 
 
 @router.post("/candidatures/chat/{k}", response_class=HTMLResponse)
 def chat_envoyer(request: Request, k: str, message: str = Form(...)) -> HTMLResponse:
-    c = next((x for x in mes_candidatures() if x["cle"] == k), None)
-    if not c or not message.strip():
+    sujet = _sujet(k)
+    if not sujet or not message.strip():
         return HTMLResponse("")
     db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "moi", message.strip()[:8000])
 
     async def apres(did: int, res: claude.Resultat) -> None:
-        texte, acts, _ = demandes.decouper(res.texte)
+        _, acts, _ = demandes.decouper(res.texte)
         db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "ultron", res.texte)
         for a in acts:
             db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "proposition", json.dumps(a, ensure_ascii=False))
         db.run("DELETE FROM messages WHERE candidature=? AND role='demande' AND texte=?", k, str(did))
+        db.run("DELETE FROM demandes WHERE id=?", did)          # la réponse est gardée dans le chat
 
-    did = demandes.creer("candidatures", f"chat:{k}", message.strip()[:120], _prompt_chat(c, message.strip()), apres)
+    did = demandes.creer("candidatures", f"chat:{k}", message.strip()[:120], _prompt_chat(k, sujet, message.strip()), apres)
     db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", k, "demande", str(did))
     return chat(request, k)
 
@@ -642,8 +546,13 @@ def proposer(request: Request, k: str, statut: str = Form(...)) -> HTMLResponse:
     return chat(request, k)
 
 
+REMERCIEMENT = ("Proposition de réponse, à envoyer toi-même :\n```brouillon\nMerci pour votre retour. Pourriez-vous me dire ce qui "
+                "a manqué à ma candidature ? Cela m'aidera pour la suite.\nLéo Dupuy\n```")
+
+
 @router.post("/candidatures/proposition/{mid}", response_class=HTMLResponse)
 def valider_proposition(request: Request, mid: int) -> HTMLResponse:
+    from .. import actions
     m = db.row("SELECT * FROM messages WHERE id=? AND role='proposition'", mid)
     if not m:
         return HTMLResponse("")
@@ -655,10 +564,11 @@ def valider_proposition(request: Request, mid: int) -> HTMLResponse:
             a["msg"] = f"Impossible : {e}"
         a["fait"] = db.now_iso()[11:16]
         db.run("UPDATE messages SET texte=? WHERE id=?", json.dumps(a, ensure_ascii=False), mid)
-        if a.get("statut") == "Refusé":
-            db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", m["candidature"], "ultron",
-                   "Proposition de réponse, à envoyer toi-même :\n```brouillon\nMerci pour votre retour. Pourriez-vous me dire ce qui "
-                   "a manqué à ma candidature ? Cela m'aidera pour la suite.\nLéo Dupuy\n```")
+        if a.get("statut") == "Refusé" and not a["msg"].startswith("Impossible"):
+            # Refus : le chat part, il ne reste que la réponse à envoyer (effacée au ménage du lendemain)
+            db.run("DELETE FROM messages WHERE candidature=? AND role IN ('moi','ultron','proposition','recap')", m["candidature"])
+            db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", m["candidature"], "recap", "Validé : " + actions.recap(a))
+            db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", m["candidature"], "ultron", REMERCIEMENT)
     resp = chat(request, m["candidature"])
     resp.headers["HX-Trigger"] = "ultron-maj"
     return resp

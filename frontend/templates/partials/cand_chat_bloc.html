@@ -1,0 +1,16 @@
+{# Chat d'une entreprise ou d'une candidature (k = clé, nom = entreprise). #}
+<div class="col chat-col" style="gap:12px;border-left:1px solid var(--line);padding-left:28px">
+  <div class="eye"><span>Chat · {{ nom }}</span> <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb);color:var(--red-soft)">CV, Excel et échanges chargés</span></div>
+  <div class="row wrap" style="gap:6px">
+    {% for l, q in [('Qui contacter ?', "Qui contacter chez eux pour une alternance ou un stage (poste, service) ? Donne-moi les recherches LinkedIn à faire moi-même."),
+                    ("Message d'approche", "Écris-moi un message LinkedIn court pour proposer ma candidature en alternance en cybersécurité."),
+                    ('Lettre de motivation', "Rédige ma lettre de motivation pour une candidature spontanée chez eux.")] %}
+    <button class="tag" style="text-transform:none;letter-spacing:0;font:600 12px var(--fb);cursor:pointer" hx-post="/candidatures/chat/{{ k|urlencode }}" hx-vals='{"message": {{ q|tojson|forceescape }}}' hx-target="#chat" hx-swap="innerHTML">{{ l }}</button>
+    {% endfor %}
+  </div>
+  <div id="chat" class="col grow">{% include "partials/cand_chat.html" %}</div>
+  <form class="field-wrap" style="flex:0 0 auto" hx-post="/candidatures/chat/{{ k|urlencode }}" hx-target="#chat" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) this.reset()">
+    <label for="chat-in" class="sr">Message</label>
+    <textarea id="chat-in" name="message" rows="1" class="field" data-enter-submit required placeholder="Colle un mail reçu, pose une question…, puis Entrée" style="min-height:42px;padding:11px 14px"></textarea>
+  </form>
+</div>

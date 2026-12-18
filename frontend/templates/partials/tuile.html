@@ -1,4 +1,6 @@
-<button class="tile" id="tuile-{{ a.cle }}" aria-pressed="{{ 'true' if a.allume else 'false' }}" hx-post="/domotique/{{ a.cle }}/basculer?tuile=1" hx-target="this" hx-swap="outerHTML"
-  title="{{ 'État réel' if a.reel else ('État supposé (télécommande IR)' if a.type == 'ir' else 'État inconnu') }}">
+{% if a.type == 'ir' %}<a class="tile" id="tuile-{{ a.cle }}" href="/domotique" title="Télécommande infrarouge : ouvrir la domotique">
+  <span style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px"><span class="d" style="background:var(--off)"></span>{{ a.nom }}</span>
+</a>{% else %}<button class="tile" id="tuile-{{ a.cle }}" aria-pressed="{{ 'true' if a.allume else 'false' }}" hx-post="/domotique/{{ a.cle }}/basculer?tuile=1" hx-target="this" hx-swap="outerHTML"
+  title="{{ 'État réel' if a.reel else 'État inconnu' }}">
   <span style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px"><span class="d" style="background:{{ a.teinte if a.allume else 'var(--off)' }};{{ 'box-shadow:0 0 10px ' ~ a.teinte if a.allume }}"></span>{{ a.nom }}</span>
-</button>
+</button>{% endif %}

@@ -26,16 +26,12 @@ def foot() -> None:
 
 
 def reste() -> None:
-    """Bourse (toutes les périodes + actus), météo et planning : déjà en cache quand Léo ouvre une page."""
+    """Bourse (toutes les périodes + titres Yahoo), météo et planning : déjà en cache quand Léo ouvre une page."""
     from .collectors import agenda, bourse, meteo
     for p in ("1J", "1S", "1M", "6M", "1A"):
         bourse.cours(p)
     bourse.actus()
     meteo.meteo()
-    from .collectors import veille
-    veille.cert_fr()
-    veille.kev()
-    veille.actus()
     agenda.semaine(db.now_local().date())
     from . import menage
     menage.du_jour()
@@ -46,11 +42,6 @@ def reste() -> None:
 
 async def boucle() -> None:
     await asyncio.sleep(5)
-    try:                                            # offres notées avant l'ajout du CV : une seule réévaluation
-        from .pages import candidatures
-        candidatures.reevaluer()
-    except Exception:  # noqa: BLE001
-        log.exception("réévaluation des offres")
     while True:
         for nom, fn in (("foot", foot), ("reste", reste)):
             try:

@@ -25,11 +25,11 @@ def outil(nom, entree):
 if "lis l'excel" in p:
     outil("mcp__claude_ai_Microsoft_365__read_resource", {"uri": "file:///x"})
     rep = '```json\n[{"feuille":"Stages","ligne":2,"entreprise":"Capgemini","poste":"Stage GRC","statut":"Candidaté","date_candidature":"2026-12-01","relance_1":"2026-12-24"}]\n```'
-elif "a collé le lien d'une offre" in p:
-    outil("WebFetch", {"url": "https://exemple.fr/offre"})
-    rep = '```json\n{"titre":"Stage SOC","entreprise":"Exemple SA","type":"Stage","lieu":"Lille","correspondance":81,"colle":"SIEM","bloque":"","resume":"Analyse d alertes."}\n```'
-elif "rédige la lettre" in p:
-    rep = "Madame, Monsieur,\n\nLettre de test.\n\nLéo Dupuy"
+elif "liste de noms d'entreprises" in p:
+    outil("WebSearch", {"query": "entreprises cybersécurité Lille"})
+    rep = ('```json\n[{"nom":"Capgemini","domaine":"ESN","ville":"Lille","site":"https://www.capgemini.com"},'
+           '{"nom":"Orange Cyberdefense","domaine":"Cyber","ville":"Lille","site":"https://x"},'
+           '{"nom":"Nouvelle Boîte","domaine":"Réseau","ville":"Douai","site":"https://www.linkedin.com/company/x"}]\n```')
 elif "chat" in p and "message de léo" in p:
     rep = ("Ils proposent un entretien.\n```brouillon\nBonjour, merci, je suis disponible.\n```\n"
            '```action\n[{"action":"statut_candidature","entreprise":"Capgemini","statut":"Entretien","date":"2026-12-20"}]\n```')

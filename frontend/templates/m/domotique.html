@@ -10,5 +10,5 @@
 {% if diag %}<div class="sub warn">{{ diag }}</div>{% endif %}
 {% for cle in ['led', 'ampoule'] %}{% set a = appareils[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
 <div style="height:4px"></div>
-{% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = signaux[cle] %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
+{% for cle in ['clim', 'chauffage', 'tv'] %}{% set a = appareils[cle] %}{% set signal = '' %}<div id="carte-{{ cle }}" style="display:contents">{% include "partials/domo_carte.html" %}</div>{% endfor %}
 {% endblock %}

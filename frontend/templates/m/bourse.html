@@ -7,7 +7,6 @@
 {{ ui.ask_m('FRIDAY', 'bourse', 'bourse') }}
 <section class="card" id="graphe" style="gap:12px">{% include "partials/bourse_graphe.html" %}</section>
 <section class="card" id="pourquoi" style="border-color:var(--red-bg)">{% include "partials/bourse_pourquoi.html" %}</section>
-<section class="card" id="actus" style="gap:10px">{% include "partials/bourse_actus.html" %}</section>
 <section class="card" style="gap:10px">
   <h2 class="eye">Composition <span class="tag">approx. · MSCI World</span></h2>
   {% for k, v in compo %}<div class="col" style="gap:4px"><div class="row between" style="font-size:13px"><span>{{ k }}</span><span class="num">{{ v }} %</span></div><div class="bar" style="margin-top:0"><i style="width:{{ v }}%"></i></div></div>{% endfor %}
