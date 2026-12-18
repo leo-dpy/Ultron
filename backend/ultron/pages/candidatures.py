@@ -100,6 +100,8 @@ def _garder_copie(lignes: list[dict], quand: str) -> None:
     """Une seule copie : la nouvelle remplace l'ancienne."""
     db.run("INSERT INTO excel_lecture (lu_le, lignes) VALUES (?,?)", quand, json.dumps(lignes, ensure_ascii=False))
     db.run("DELETE FROM excel_lecture WHERE id <> (SELECT max(id) FROM excel_lecture)")
+    from .. import menage
+    menage.purger_chats()                                  # une candidature refusée : son chat part tout de suite
 
 
 def copie_appliquer(ops: list[dict]) -> None:
@@ -565,7 +567,7 @@ def valider_proposition(request: Request, mid: int) -> HTMLResponse:
         a["fait"] = db.now_iso()[11:16]
         db.run("UPDATE messages SET texte=? WHERE id=?", json.dumps(a, ensure_ascii=False), mid)
         if a.get("statut") == "Refusé" and not a["msg"].startswith("Impossible"):
-            # Refus : le chat part, il ne reste que la réponse à envoyer (effacée au ménage du lendemain)
+            # Refus : le chat part, il ne reste que la réponse à envoyer (effacée dès que l'Excel est à jour)
             db.run("DELETE FROM messages WHERE candidature=? AND role IN ('moi','ultron','proposition','recap')", m["candidature"])
             db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", m["candidature"], "recap", "Validé : " + actions.recap(a))
             db.run("INSERT INTO messages (candidature, role, texte) VALUES (?,?,?)", m["candidature"], "ultron", REMERCIEMENT)

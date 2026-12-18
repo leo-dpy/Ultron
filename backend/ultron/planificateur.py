@@ -1,7 +1,7 @@
 """Mises à jour automatiques, une fois par jour (pas de clic, une seule demande à Claude par tâche et par jour).
 
 Heures (Paris), du lundi au vendredi seulement (deux appels à Claude par jour, pas plus) :
-- 08:15  brief de veille cyber (les failles vraiment importantes)
+- 11:00  brief de veille cyber (les failles vraiment importantes)
 - 18:00  bourse, à la clôture : pourquoi le PEA a bougé + les 5 points clés
 L'Excel n'est plus relu automatiquement : Ultron tient sa copie à jour à chaque écriture.
 Rattrapage seulement dans les 3 h suivant l'heure prévue (pas de rafale au redémarrage).
@@ -20,7 +20,7 @@ log = logging.getLogger("ultron.planificateur")
 
 def _taches() -> list[tuple[str, str, bool, Callable[[], int]]]:
     from .pages import bourse, veille
-    return [("veille_brief", "08:15", True, veille.lancer_brief),
+    return [("veille_brief", "11:00", True, veille.lancer_brief),
             ("bourse_pourquoi", "18:00", True, bourse.lancer_pourquoi)]
 
 

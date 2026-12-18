@@ -1,6 +1,7 @@
 """Carburant : prix officiels des stations françaises (flux instantané du ministère, gratuit, sans clé),
 relevés une fois le matin ; noms et enseignes depuis OpenStreetMap (le flux officiel n'a pas les noms) ;
-temps de route réel avec TomTom si une clé est saisie sur le homelab (TOMTOM_KEY), sinon la distance seule.
+temps de route : OSRM (gratuit, sans clé, sans le trafic), ou TomTom avec le trafic si une clé est saisie
+sur le homelab (TOMTOM_KEY).
 Aucun appel à Claude.
 """
 from __future__ import annotations
@@ -149,19 +150,30 @@ def autour(pos: tuple[float, float], n_max: int = 5) -> list[dict]:
 
 
 def temps_de_route(pos: tuple[float, float], liste: list[dict]) -> None:
-    """Ajoute « min » (temps de route avec le trafic) à chaque station, si une clé TomTom existe."""
-    cle = config.env("TOMTOM_KEY")
-    if not cle or not liste:
+    """Ajoute « min » (temps de route en voiture) à chaque station : TomTom (trafic) si clé, sinon OSRM."""
+    if not liste:
         return
+    cle = config.env("TOMTOM_KEY")
     with httpx.Client(timeout=8, headers=UA) as c:
-        for s in liste:
-            try:
-                r = c.get(f"https://api.tomtom.com/routing/1/calculateRoute/{pos[0]},{pos[1]}:{s['lat']},{s['lon']}/json",
-                          params={"key": cle, "traffic": "true", "routeType": "fastest"})
-                r.raise_for_status()
-                s["min"] = round(r.json()["routes"][0]["summary"]["travelTimeInSeconds"] / 60)
-            except Exception:  # noqa: BLE001 - sans temps de route, la distance reste
-                s["min"] = None
+        if cle:
+            for s in liste:
+                try:
+                    r = c.get(f"https://api.tomtom.com/routing/1/calculateRoute/{pos[0]},{pos[1]}:{s['lat']},{s['lon']}/json",
+                              params={"key": cle, "traffic": "true", "routeType": "fastest"})
+                    r.raise_for_status()
+                    s["min"] = round(r.json()["routes"][0]["summary"]["travelTimeInSeconds"] / 60)
+                except Exception:  # noqa: BLE001
+                    s["min"] = None
+            return
+        try:                                          # OSRM : une seule requête pour toutes les stations
+            pts = ";".join(f"{x[1]},{x[0]}" for x in [pos] + [(s["lat"], s["lon"]) for s in liste])
+            r = c.get(f"https://router.project-osrm.org/table/v1/driving/{pts}", params={"sources": "0", "annotations": "duration"})
+            r.raise_for_status()
+            durees = r.json()["durations"][0][1:]
+            for s, d in zip(liste, durees):
+                s["min"] = max(1, round(d / 60)) if d is not None else None
+        except Exception:  # noqa: BLE001 - sans temps de route, la distance reste
+            pass
 
 
 def maison() -> tuple[float, float]:

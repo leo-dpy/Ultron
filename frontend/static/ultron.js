@@ -97,38 +97,55 @@
   document.addEventListener('pointercancel', fin);
 })();
 
-// Notifications : abonner le téléphone (une fois l'autorisation donnée)
+// Notifications : abonner le téléphone (une fois l'autorisation donnée), avec un retour à chaque étape
 (() => {
   const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const b64 = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+  const etat = (t, actif) => document.querySelectorAll('[data-notifs]').forEach((z) => {
+    z.querySelector('[data-notifs-etat]').textContent = t;
+    z.querySelector('[data-notifs-activer]').hidden = !!actif;
+    z.querySelector('[data-notifs-test]').hidden = !actif;
+  });
+  const delai = (p, ms, quoi) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error(quoi)), ms))]);
+  async function inscription() {
+    let reg = await navigator.serviceWorker.getRegistration('/');
+    if (!reg) reg = await navigator.serviceWorker.register('/sw.js');
+    return delai(navigator.serviceWorker.ready, 10000, "le service de l'appli ne démarre pas (recharge la page)");
+  }
   async function abonner() {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await inscription();
     let abo = await reg.pushManager.getSubscription();
     if (!abo) {
-      const {cle} = await (await fetch('/notifs/cle', {credentials: 'include'})).json();
+      const r = await fetch('/notifs/cle', {credentials: 'include'});
+      if (!r.ok) throw new Error('clé du serveur introuvable (' + r.status + ')');
+      const {cle} = await r.json();
       abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(cle)});
     }
-    await fetch('/notifs/abonner', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(abo)});
+    const r = await fetch('/notifs/abonner', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(abo)});
+    if (!r.ok) throw new Error("le serveur refuse l'abonnement (" + r.status + ')');
   }
-  function afficher() {
-    document.querySelectorAll('[data-notifs]').forEach((z) => {
-      z.hidden = !ok || Notification.permission === 'granted';
-      if (ok && Notification.permission === 'denied') {
-        z.querySelector('[data-notifs-etat]').textContent = 'Notifications bloquées : autorise-les dans les réglages du navigateur pour Ultron.';
-        z.querySelector('[data-notifs-activer]').hidden = true;
-      }
-    });
+  async function verifier() {
+    if (!document.querySelector('[data-notifs]')) return;
+    if (!ok) return etat("Ce navigateur ne gère pas les notifications. Ouvre Ultron depuis l'appli installée.");
+    if (Notification.permission === 'denied') return etat('Notifications bloquées : autorise-les dans les réglages du navigateur pour ultron.leodupuy.fr.');
+    if (Notification.permission === 'granted') {
+      try { await abonner(); etat('Notifications activées sur ce téléphone.', true); } catch (x) { etat('Erreur : ' + x.message); }
+    }
   }
   document.addEventListener('click', async (e) => {
     if (!e.target.closest('[data-notifs-activer]')) return;
-    try { if (await Notification.requestPermission() === 'granted') await abonner(); } catch (x) { console.warn(x); }
-    afficher();
+    if (!ok) return verifier();
+    etat("Demande d'autorisation…");
+    try {
+      const p = await Notification.requestPermission();
+      if (p !== 'granted') return etat(p === 'denied' ? 'Autorisation refusée : change-la dans les réglages du navigateur.' : 'Autorisation pas donnée.');
+      etat('Abonnement…');
+      await abonner();
+      etat('Notifications activées sur ce téléphone.', true);
+    } catch (x) { etat('Erreur : ' + x.message); }
   });
-  document.addEventListener('DOMContentLoaded', () => {
-    afficher();
-    if (ok && Notification.permission === 'granted') abonner().catch(() => {});   // garde l'abonnement à jour
-  });
+  document.addEventListener('DOMContentLoaded', verifier);
 })();
 
 // Trajets : une seule lecture de la position, à l'ouverture de la page (jamais en continu)

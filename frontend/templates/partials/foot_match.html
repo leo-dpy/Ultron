@@ -1,13 +1,19 @@
 {% import "partials/ui.html" as ui %}
-<div class="col" style="gap:16px">
+<div class="col scroll" style="gap:16px;min-height:0">
   <section class="card" style="gap:14px;flex:0 0 auto" id="entete" hx-get="/football/entete/{{ m.ligue }}/{{ m.id }}?jour={{ m.debut[:10] }}" hx-trigger="ultron-avis from:body" hx-swap="innerHTML">
     {% include "partials/foot_entete.html" %}
   </section>
-  <section class="card" id="avis" aria-live="polite" style="flex:1;min-height:0;gap:12px;{{ 'border-color:var(--amber-bg)' if avis }}">
-    {% include "partials/foot_avis.html" %}
+  <section class="card" style="gap:10px;flex:0 0 auto">
+    <h2 class="eye">Style et absences</h2>
+    {% if avis %}{% set ab = avis.absences %}
+    {% for cote, e, coul in [('dom', m.dom, 'var(--red-soft)'), ('ext', m.ext, 'var(--blue)')] %}
+    <div class="col" style="gap:4px;font-size:13px;line-height:1.5;{{ 'border-top:1px solid var(--line);padding-top:8px' if not loop.first }}">
+      <b style="color:{{ coul }}">{{ e.court }}</b>
+      {% if avis.style and avis.style[cote] %}<span>{{ avis.style[cote] }}</span>{% endif %}
+      <span><span class="sub">Absences :</span> <span class="warn">{{ (ab[cote] if ab is mapping else ab) or "pas d'info fiable" }}</span></span>
+    </div>{% endfor %}
+    {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
   </section>
-</div>
-<div class="col" style="gap:16px">
   <section class="card" style="flex:0 0 auto;gap:12px">
     <h2 class="eye">5 derniers matchs <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)"><span style="color:var(--red-soft)">{{ m.dom.court }}</span> · <span style="color:var(--blue)">{{ m.ext.court }}</span></span></h2>
     {% set lignes = [('Buts marqués', sdom.bm, sext.bm, ''), ('Buts encaissés', sdom.be, sext.be, ''), ('Tirs / match', sdom.tirs, sext.tirs, ''), ('Tirs cadrés / match', sdom.cadres, sext.cadres, ''), ('Possession', sdom.poss, sext.poss, '%')] %}
@@ -24,16 +30,10 @@
     {% endfor %}
     {{ ui.src(sdom.source) }}
   </section>
-  <section class="card" style="gap:10px;flex:0 0 auto">
-    <h2 class="eye">Style et absences</h2>
-    {% if avis %}{% set ab = avis.absences %}
-    {% for cote, e, coul in [('dom', m.dom, 'var(--red-soft)'), ('ext', m.ext, 'var(--blue)')] %}
-    <div class="col" style="gap:4px;font-size:13px;line-height:1.5;{{ 'border-top:1px solid var(--line);padding-top:8px' if not loop.first }}">
-      <b style="color:{{ coul }}">{{ e.court }}</b>
-      {% if avis.style and avis.style[cote] %}<span>{{ avis.style[cote] }}</span>{% endif %}
-      <span><span class="sub">Absences :</span> <span class="warn">{{ (ab[cote] if ab is mapping else ab) or "pas d'info fiable" }}</span></span>
-    </div>{% endfor %}
-    {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
+</div>
+<div class="col" style="gap:16px;min-height:0">
+  <section class="card" id="avis" aria-live="polite" style="flex:1 1 auto;min-height:0;gap:12px;{{ 'border-color:var(--amber-bg)' if avis }}">
+    {% include "partials/foot_avis.html" %}
   </section>
 {% if not mobile %}
   <section class="card" style="flex:1 1 auto;min-height:190px;gap:10px;border-color:var(--amber-bg)" id="vision">

@@ -280,11 +280,11 @@ def test_menage(tmp_path):
     db.run("INSERT INTO demandes (mode, question, statut) VALUES ('accueil','recent','fini')")
     db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('kpfsi','moi','x',datetime('now','-2 days'))")   # refusée
     db.run("INSERT INTO messages (candidature, role, texte, cree_le) VALUES ('capgemini','moi','x',datetime('now','-30 days'))")  # en cours
-    db.run("INSERT INTO messages (candidature, role, texte) VALUES ('cgi','moi','x')")      # refusée mais récente
+    db.run("INSERT INTO messages (candidature, role, texte) VALUES ('cgi','moi','x')")      # refusée : part tout de suite
     menage.base()
     assert not db.row("SELECT 1 FROM demandes WHERE question='vieux'") and db.row("SELECT 1 FROM demandes WHERE question='recent'")
-    assert not db.row("SELECT 1 FROM messages WHERE candidature='kpfsi'")
-    assert db.row("SELECT 1 FROM messages WHERE candidature='capgemini'") and db.row("SELECT 1 FROM messages WHERE candidature='cgi'")
+    assert not db.row("SELECT 1 FROM messages WHERE candidature='kpfsi'") and not db.row("SELECT 1 FROM messages WHERE candidature='cgi'")
+    assert db.row("SELECT 1 FROM messages WHERE candidature='capgemini'")
     p = tmp_path / "-opt-ultron-modes-foot"; p.mkdir()
     autre = tmp_path / "-home-leo-perso"; autre.mkdir()
     for f in (p / "a.jsonl", p / "b.jsonl", autre / "c.jsonl"):

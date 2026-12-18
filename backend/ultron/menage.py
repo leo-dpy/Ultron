@@ -2,8 +2,7 @@
 
 - questions posées aux modes : effacées dès que la réponse est affichée (web.py), sinon au bout de 24 h ;
 - transcriptions Claude Code des modes : 24 h ;
-- chats : gardés tant que la candidature est en cours ; effacés 24 h après un refus, ou tout de suite si
-  l'entreprise est ignorée (candidatures.py) ;
+- chats : gardés tant que la candidature est en cours ; effacés dès qu'elle est refusée (ou l'entreprise ignorée) ;
 - cache des API : effacé 7 jours après expiration.
 """
 from __future__ import annotations
@@ -27,13 +26,20 @@ def _chats_finis() -> list[str]:
     return [r["candidature"] for r in db.rows("SELECT DISTINCT candidature FROM messages") if r["candidature"] not in vivantes]
 
 
+def purger_chats() -> int:
+    """Efface les chats des candidatures refusées (et ceux sans entreprise ni candidature)."""
+    n = 0
+    for k in _chats_finis():
+        db.run("DELETE FROM messages WHERE candidature=?", k)
+        n += 1
+    return n
+
+
 def base() -> dict:
     limite = f"-{HEURES} hours"
-    finis = _chats_finis()
     n = {
         "demandes": db.run("DELETE FROM demandes WHERE statut != 'en_cours' AND cree_le < datetime('now', ?)", limite),
-        "messages": sum(db.run("DELETE FROM messages WHERE candidature=? AND (SELECT max(cree_le) FROM messages WHERE candidature=?) "
-                               "< datetime('now', ?)", k, k, limite) or 0 for k in finis),
+        "messages": purger_chats(),
         "cache": db.run("DELETE FROM cache WHERE expire_le < ?", __import__("time").time() - 7 * 86400),
     }
     db.run("VACUUM")
