@@ -79,6 +79,12 @@ CREATE TABLE IF NOT EXISTS cache (
 );
 
 
+-- Téléphones abonnés aux notifications (Web Push)
+CREATE TABLE IF NOT EXISTS abonnements (
+  endpoint TEXT PRIMARY KEY,
+  cles TEXT NOT NULL,            -- JSON : p256dh, auth
+  cree_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS reglages (
   cle TEXT PRIMARY KEY,
   valeur TEXT NOT NULL

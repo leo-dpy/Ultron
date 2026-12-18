@@ -33,8 +33,9 @@ def reste() -> None:
     bourse.actus()
     meteo.meteo()
     agenda.semaine(db.now_local().date())
-    from . import menage
+    from . import menage, notifs
     menage.du_jour()
+    notifs.verifier()
     from .collectors import tapo
     if tapo.configure():
         tapo.etats()

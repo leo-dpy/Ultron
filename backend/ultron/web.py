@@ -131,7 +131,20 @@ def manifest(request: Request) -> JSONResponse:
     }, media_type="application/manifest+json")
 
 
-SW = """// Ultron : service worker minimal (rend l'app installable ; aucune donnée gardée hors ligne).
+SW = """// Ultron : service worker (app installable, notifications ; aucune donnée gardée hors ligne).
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) { d = {titre: 'Ultron', texte: e.data ? e.data.text() : ''}; }
+  e.waitUntil(self.registration.showNotification(d.titre || 'Ultron', {body: d.texte || '', tag: d.tag || undefined,
+    icon: '/static/app/icon-clair-192.png', badge: '/static/app/badge.png', data: {url: d.url || '/'}}));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(l => {
+    for (const c of l) { if ('focus' in c) { c.navigate(url); return c.focus(); } }
+    return clients.openWindow(url);
+  }));
+});
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
@@ -146,6 +159,31 @@ self.addEventListener('fetch', e => {
 @app.get("/sw.js")
 def service_worker() -> Response:
     return Response(SW, media_type="text/javascript", headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+# --- Notifications (Web Push) ---------------------------------------------------
+
+@app.get("/notifs/cle")
+def notifs_cle() -> JSONResponse:
+    from . import notifs
+    return JSONResponse({"cle": notifs.cle_publique()})
+
+
+@app.post("/notifs/abonner")
+async def notifs_abonner(request: Request) -> JSONResponse:
+    from . import notifs
+    try:
+        notifs.abonner(await request.json())
+    except (ValueError, KeyError, TypeError):
+        return JSONResponse({"ok": False}, status_code=400)
+    return JSONResponse({"ok": True})
+
+
+@app.post("/notifs/test", response_class=HTMLResponse)
+def notifs_test() -> HTMLResponse:
+    from . import notifs
+    n = notifs.envoyer("Ultron", "Les notifications marchent.", "/", "test")
+    return HTMLResponse(toast("Notification envoyée" if n else "Aucun téléphone abonné : active les notifications sur ton téléphone."))
 
 
 # --- Demander à Ultron / Vision / Jarvis / Friday ---------------------------

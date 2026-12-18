@@ -346,3 +346,34 @@ def test_javascript_valide():
         pytest.skip("node absent")
     js = ICI.parent.parent / "frontend" / "static" / "ultron.js"
     assert subprocess.run(["node", "--check", str(js)], capture_output=True).returncode == 0
+
+
+def test_notifications(c, monkeypatch):
+    from datetime import date, datetime
+    from ultron import notifs
+    from ultron.collectors import Donnee
+    cle = c.get("/notifs/cle").json()["cle"]
+    assert len(cle) > 60 and notifs.CLE_PRIVEE.exists() and oct(notifs.CLE_PRIVEE.stat().st_mode)[-3:] == "600"
+    assert c.post("/notifs/abonner", json={"endpoint": "https://push.example/x", "keys": {"p256dh": "a", "auth": "b"}}).json()["ok"]
+    assert c.post("/notifs/abonner", json={"endpoint": "http://pas-https"}).status_code == 400
+    envois = []
+    monkeypatch.setattr(notifs, "envoyer", lambda t, x, url="/", tag="": envois.append((t, x)) or 1)
+    # Créneau : premier trou d'1 h entre les cours
+    cours = [{"debut": "2026-12-22T09:00", "fin": "2026-12-22T11:00"}, {"debut": "2026-12-22T11:00", "fin": "2026-12-22T12:00"}]
+    a, b = notifs.creneau_libre(date(2026, 12, 22), cours)
+    assert a.hour == 13 and b.hour == 14
+    # Homelab : rien au premier passage, puis « arrêté », puis « de retour »
+    import ultron.collectors.proxmox as px
+    monkeypatch.setattr(notifs.config, "PVE_TOKEN", "x")
+    etat = lambda ok: Donnee({"services": [{"id": "100", "nom": "Jellyfin", "ok": ok}]}, "Proxmox", "", True)  # noqa: E731
+    db.set_reglage("notif:homelab", "")
+    monkeypatch.setattr(px, "etat", lambda: etat(True)); notifs.homelab()
+    monkeypatch.setattr(px, "etat", lambda: etat(False)); notifs.homelab()
+    monkeypatch.setattr(px, "etat", lambda: etat(True)); notifs.homelab()
+    assert [t for t, _ in envois] == ["Homelab : service arrêté", "Homelab : de retour"]
+    # Relance due : une seule notification par jour
+    envois.clear()
+    lundi = datetime(2026, 12, 21, 9, 30, tzinfo=db.now_local().tzinfo)
+    monkeypatch.setattr(demandes, "a_relancer", lambda: [{"entreprise": "Capgemini", "dans": 0, "retard": False}])
+    notifs.relances_du_jour(lundi); notifs.relances_du_jour(lundi)
+    assert envois == [("Relance à faire", "Capgemini")]

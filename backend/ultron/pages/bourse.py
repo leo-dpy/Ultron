@@ -81,6 +81,8 @@ def lancer_pourquoi() -> int:
                            for p in (v.get("points") or []) if isinstance(p, dict) and p.get("titre")][:5]
             v.update(jour=db.now_iso()[:10], heure=db.now_iso()[11:16], etapes=res.etapes)
             db.set_reglage("friday:pourquoi", json.dumps(v, ensure_ascii=False))
+            from .. import notifs
+            notifs.bourse_prete(v["phrase"])
         else:
             db.run("UPDATE demandes SET statut='erreur', reponse='réponse illisible, réessaie.' WHERE id=?", did)
 

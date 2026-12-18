@@ -96,3 +96,37 @@
   document.addEventListener('pointerup', fin);
   document.addEventListener('pointercancel', fin);
 })();
+
+// Notifications : abonner le téléphone (une fois l'autorisation donnée)
+(() => {
+  const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const b64 = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+  async function abonner() {
+    const reg = await navigator.serviceWorker.ready;
+    let abo = await reg.pushManager.getSubscription();
+    if (!abo) {
+      const {cle} = await (await fetch('/notifs/cle', {credentials: 'include'})).json();
+      abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(cle)});
+    }
+    await fetch('/notifs/abonner', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(abo)});
+  }
+  function afficher() {
+    document.querySelectorAll('[data-notifs]').forEach((z) => {
+      z.hidden = !ok || Notification.permission === 'granted';
+      if (ok && Notification.permission === 'denied') {
+        z.querySelector('[data-notifs-etat]').textContent = 'Notifications bloquées : autorise-les dans les réglages du navigateur pour Ultron.';
+        z.querySelector('[data-notifs-activer]').hidden = true;
+      }
+    });
+  }
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-notifs-activer]')) return;
+    try { if (await Notification.requestPermission() === 'granted') await abonner(); } catch (x) { console.warn(x); }
+    afficher();
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    afficher();
+    if (ok && Notification.permission === 'granted') abonner().catch(() => {});   // garde l'abonnement à jour
+  });
+})();
