@@ -1,9 +1,9 @@
 {% import "partials/ui.html" as ui %}
-<div class="col scroll" style="gap:16px;min-height:0">
-  <section class="card" style="gap:14px;flex:0 0 auto" id="entete" hx-get="/football/entete/{{ m.ligue }}/{{ m.id }}?jour={{ m.debut[:10] }}" hx-trigger="ultron-avis from:body" hx-swap="innerHTML">
+<div class="col scroll" style="gap:12px;min-height:0">
+  <section class="card" style="gap:10px;flex:0 0 auto;padding:16px 20px" id="entete" hx-get="/football/entete/{{ m.ligue }}/{{ m.id }}?jour={{ m.debut[:10] }}" hx-trigger="ultron-avis from:body" hx-swap="innerHTML">
     {% include "partials/foot_entete.html" %}
   </section>
-  <section class="card" style="gap:10px;flex:0 0 auto">
+  <section class="card" style="gap:8px;flex:0 0 auto;padding:16px 20px">
     <h2 class="eye">Style et absences</h2>
     {% if avis %}{% set ab = avis.absences %}
     {% for cote, e, coul in [('dom', m.dom, 'var(--red-soft)'), ('ext', m.ext, 'var(--blue)')] %}
@@ -14,24 +14,24 @@
     </div>{% endfor %}
     {% else %}<div class="sub" style="font-size:13px;line-height:1.5">Style de jeu et absences (blessés, suspendus) des deux équipes : clique sur « Analyser avec Vision ».</div>{% endif %}
   </section>
-  <section class="card" style="flex:0 0 auto;gap:12px">
+  <section class="card" style="flex:0 0 auto;gap:8px;padding:16px 20px">
     <h2 class="eye">5 derniers matchs <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)"><span style="color:var(--red-soft)">{{ m.dom.court }}</span> · <span style="color:var(--blue)">{{ m.ext.court }}</span></span></h2>
     {% set lignes = [('Buts marqués', sdom.bm, sext.bm, ''), ('Buts encaissés', sdom.be, sext.be, ''), ('Tirs / match', sdom.tirs, sext.tirs, ''), ('Tirs cadrés / match', sdom.cadres, sext.cadres, ''), ('Possession', sdom.poss, sext.poss, '%')] %}
     {% for k, a, b, u in lignes %}
       {% if a is not none and b is not none %}
-      <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:13px">
+      <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:13px;line-height:1.2">
         <b class="num">{{ a|fr(1 if a is float and a != a|int else 0) }}{{ ' ' ~ u if u }}</b>
-        <div><div class="sub" style="text-align:center;margin-bottom:5px">{{ k }}</div>
+        <div><div class="sub" style="text-align:center;margin-bottom:3px;font-size:12px">{{ k }}</div>
           <div class="row" style="gap:3px;height:6px">{% set t = (a + b) or 1 %}<div style="flex:{{ (a or 0.01) }};height:6px;background:var(--red)"></div><div style="flex:{{ (b or 0.01) }};height:6px;background:var(--blue)"></div></div></div>
         <b class="num" style="text-align:right">{{ b|fr(1 if b is float and b != b|int else 0) }}{{ ' ' ~ u if u }}</b></div>
       {% else %}
-      <div class="row between" style="font-size:13px;padding:4px 0"><span class="sub">{{ k }}</span><span class="tag amber">Indisponible · ESPN</span></div>
+      <div class="row between" style="font-size:13px;padding:1px 0"><span class="sub">{{ k }}</span><span class="tag amber">Indisponible · ESPN</span></div>
       {% endif %}
     {% endfor %}
     {{ ui.src(sdom.source) }}
   </section>
 </div>
-<div class="col" style="gap:16px;min-height:0">
+<div class="col" style="gap:12px;min-height:0">
   <section class="card" id="avis" aria-live="polite" style="flex:1 1 auto;min-height:0;gap:12px;{{ 'border-color:var(--amber-bg)' if avis }}">
     {% include "partials/foot_avis.html" %}
   </section>

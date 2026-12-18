@@ -138,7 +138,9 @@
     if (!ok) return verifier();
     etat("Demande d'autorisation…");
     try {
-      const p = await Notification.requestPermission();
+      // ancienne (rappel) ou nouvelle (promesse) forme ; certains navigateurs n'affichent jamais la demande
+      const demander = () => new Promise((ok2) => { const r = Notification.requestPermission(ok2); if (r && r.then) r.then(ok2); });
+      const p = await delai(demander(), 15000, "le navigateur n'affiche pas la demande. Vérifie dans Android : Réglages > Applications > ton navigateur > Notifications (activées). Dans Brave : Paramètres > Confidentialité > « Utiliser les services Google pour la messagerie push » (activé)");
       if (p !== 'granted') return etat(p === 'denied' ? 'Autorisation refusée : change-la dans les réglages du navigateur.' : 'Autorisation pas donnée.');
       etat('Abonnement…');
       await abonner();
