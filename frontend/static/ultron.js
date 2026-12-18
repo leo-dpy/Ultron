@@ -97,57 +97,30 @@
   document.addEventListener('pointercancel', fin);
 })();
 
-// Notifications : abonner le téléphone (une fois l'autorisation donnée), avec un retour à chaque étape
+// Notifications : sans bouton. Si le téléphone les autorise (réglages Android de l'appli Ultron),
+// on abonne l'appareil en silence au chargement, une fois par jour au plus.
 (() => {
-  const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return;
   const b64 = (s) => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
-  const etat = (t, actif) => document.querySelectorAll('[data-notifs]').forEach((z) => {
-    z.querySelector('[data-notifs-etat]').textContent = t;
-    z.querySelector('[data-notifs-activer]').hidden = !!actif;
-    z.querySelector('[data-notifs-test]').hidden = !actif;
-  });
-  const delai = (p, ms, quoi) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error(quoi)), ms))]);
-  async function inscription() {
+  async function abonner() {
+    if (Notification.permission !== 'granted') return;
+    const jour = new Date().toISOString().slice(0, 10);
+    try { if (localStorage.getItem('ultron-notifs') === jour) return; } catch (x) {}
     let reg = await navigator.serviceWorker.getRegistration('/');
     if (!reg) reg = await navigator.serviceWorker.register('/sw.js');
-    return delai(navigator.serviceWorker.ready, 10000, "le service de l'appli ne démarre pas (recharge la page)");
-  }
-  async function abonner() {
-    const reg = await inscription();
+    reg = await navigator.serviceWorker.ready;
     let abo = await reg.pushManager.getSubscription();
     if (!abo) {
       const r = await fetch('/notifs/cle', {credentials: 'include'});
-      if (!r.ok) throw new Error('clé du serveur introuvable (' + r.status + ')');
+      if (!r.ok) return;
       const {cle} = await r.json();
       abo = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64(cle)});
     }
     const r = await fetch('/notifs/abonner', {method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(abo)});
-    if (!r.ok) throw new Error("le serveur refuse l'abonnement (" + r.status + ')');
+    if (r.ok) try { localStorage.setItem('ultron-notifs', jour); } catch (x) {}
   }
-  async function verifier() {
-    if (!document.querySelector('[data-notifs]')) return;
-    if (!ok) return etat("Ce navigateur ne gère pas les notifications. Ouvre Ultron depuis l'appli installée.");
-    if (Notification.permission === 'denied') return etat('Notifications bloquées : autorise-les dans les réglages du navigateur pour ultron.leodupuy.fr.');
-    if (Notification.permission === 'granted') {
-      try { await abonner(); etat('Notifications activées sur ce téléphone.', true); } catch (x) { etat('Erreur : ' + x.message); }
-    }
-  }
-  document.addEventListener('click', async (e) => {
-    if (!e.target.closest('[data-notifs-activer]')) return;
-    if (!ok) return verifier();
-    etat("Demande d'autorisation…");
-    try {
-      // ancienne (rappel) ou nouvelle (promesse) forme ; certains navigateurs n'affichent jamais la demande
-      const demander = () => new Promise((ok2) => { const r = Notification.requestPermission(ok2); if (r && r.then) r.then(ok2); });
-      const p = await delai(demander(), 15000, "le navigateur n'affiche pas la demande. Vérifie dans Android : Réglages > Applications > ton navigateur > Notifications (activées). Dans Brave : Paramètres > Confidentialité > « Utiliser les services Google pour la messagerie push » (activé)");
-      if (p !== 'granted') return etat(p === 'denied' ? 'Autorisation refusée : change-la dans les réglages du navigateur.' : 'Autorisation pas donnée.');
-      etat('Abonnement…');
-      await abonner();
-      etat('Notifications activées sur ce téléphone.', true);
-    } catch (x) { etat('Erreur : ' + x.message); }
-  });
-  document.addEventListener('DOMContentLoaded', verifier);
+  window.addEventListener('load', () => abonner().catch(() => {}));
 })();
 
 // Trajets : prix et position lus une seule fois par jour, puis gardés sur le téléphone (pas de relecture
