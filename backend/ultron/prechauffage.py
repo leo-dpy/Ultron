@@ -33,6 +33,9 @@ def reste() -> None:
     bourse.actus()
     meteo.meteo()
     agenda.semaine(db.now_local().date())
+    from .collectors import carburant
+    carburant.stations()                            # prix du jour, relevés une fois après 7 h
+    carburant.noms()
     from . import menage, notifs
     menage.du_jour()
     notifs.verifier()

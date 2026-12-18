@@ -377,3 +377,27 @@ def test_notifications(c, monkeypatch):
     monkeypatch.setattr(demandes, "a_relancer", lambda: [{"entreprise": "Capgemini", "dans": 0, "retard": False}])
     notifs.relances_du_jour(lundi); notifs.relances_du_jour(lundi)
     assert envois == [("Relance à faire", "Capgemini")]
+
+
+def test_trajets_carburant(c, monkeypatch):
+    import io
+    import zipfile
+    from ultron.collectors import carburant
+    xml = ('<?xml version="1.0" encoding="ISO-8859-1"?><pdv_liste><pdv id="59310001" latitude="5047000" longitude="324000" cp="59310">'
+           '<adresse>Route de Douai</adresse><ville>ORCHIES</ville><prix nom="E10" id="5" maj="2026-12-18 06:10:00" valeur="1.729"/>'
+           '<prix nom="Gazole" id="1" maj="2026-12-18 06:10:00" valeur="1.689"/></pdv></pdv_liste>').encode("iso-8859-1")
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr("PrixCarburants_instantane.xml", xml)
+    s = carburant.lire_flux(b.getvalue())
+    assert s == [{"id": "59310001", "lat": 50.47, "lon": 3.24, "cp": "59310", "ville": "Orchies", "adresse": "Route de Douai",
+                  "prix": {"E10": {"prix": 1.729, "maj": "2026-12-18T06:10"}}}]
+    monkeypatch.setenv("CARBURANT_FAVORIS", "Leclerc@Orchies;Intermarché@Orchies;Intermarché@Somain;Total@Pecquencourt")
+    mes = carburant.mes_stations((50.40, 3.38))
+    assert [x["nom"] for x in mes] == ["Intermarché", "E.Leclerc", "Intermarché", "TotalEnergies"]   # triées par prix
+    assert mes[0]["waze"] == "https://waze.com/ul?ll=50.36,3.28&navigate=yes"
+    r = c.post("/trajets/stations", data={"lat": "50.62", "lon": "3.05"})
+    assert "Autour de moi" in r.text and "Quai" in r.text and "waze.com" in r.text
+    assert "Trajets" in c.get("/trajets").text
+    c.post("/trajets/entretien", data={"cle": "vidange", "quand": "2027-03-01"})
+    assert db.reglage("entretien:vidange") == "2027-03-01"

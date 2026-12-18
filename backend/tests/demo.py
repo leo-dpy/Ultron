@@ -99,6 +99,13 @@ def seed() -> None:
         {"feuille": "Stages", "entreprise": "Advens", "poste": "Cyber-résilience & crise", "statut": "Refusé", "date_candidature": "2026-12-03"},
     ]
     db.run("INSERT INTO excel_lecture (lu_le, lignes) VALUES (?,?)", db.now_iso(), json.dumps(lignes, ensure_ascii=False))
+    st = lambda i, nom, ville, lat, lon, e10, sp: {"id": i, "lat": lat, "lon": lon, "cp": "", "ville": ville, "adresse": nom,  # noqa: E731
+                                                  "prix": {"E10": {"prix": e10, "maj": f"{auj}T06:10"}, **({"SP95": {"prix": sp, "maj": f"{auj}T06:10"}} if sp else {})}}
+    put("carburant:flux", [st("1", "Route de Douai", "Orchies", 50.47, 3.24, 1.729, None), st("2", "Rue de Lille", "Orchies", 50.476, 3.23, 1.745, 1.799),
+                           st("3", "Av. Gambetta", "Somain", 50.36, 3.28, 1.712, None), st("4", "N455", "Pecquencourt", 50.38, 3.21, 1.769, 1.819),
+                           st("5", "Quai", "Lille", 50.63, 3.06, 1.799, None)])
+    put("carburant:noms", {"1": {"marque": "E.Leclerc", "nom": ""}, "2": {"marque": "Intermarché", "nom": ""},
+                           "3": {"marque": "Intermarché", "nom": ""}, "4": {"marque": "TotalEnergies", "nom": ""}})
     for nom, dom, ville, st in (("Orange Cyberdefense", "Cyber", "Lille", "a_contacter"), ("Sopra Steria", "ESN", "Villeneuve-d'Ascq", "a_contacter"),
                                 ("OVHcloud", "Éditeur", "Roubaix", "contactee"), ("Decathlon", "DSI", "Villeneuve-d'Ascq", "a_contacter")):
         db.run("INSERT INTO entreprises (nom, cle, domaine, ville, site, statut) VALUES (?,?,?,?,?,?)",

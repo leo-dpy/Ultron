@@ -130,3 +130,14 @@
     if (ok && Notification.permission === 'granted') abonner().catch(() => {});   // garde l'abonnement à jour
   });
 })();
+
+// Trajets : une seule lecture de la position, à l'ouverture de la page (jamais en continu)
+document.addEventListener('DOMContentLoaded', () => {
+  const z = document.querySelector('[data-geo]');
+  if (!z || !window.htmx) return;
+  const sans = () => htmx.ajax('GET', z.dataset.geo, {target: z, swap: 'innerHTML'});
+  if (!('geolocation' in navigator)) return sans();
+  navigator.geolocation.getCurrentPosition(
+    (p) => htmx.ajax('POST', z.dataset.geo, {target: z, swap: 'innerHTML', values: {lat: p.coords.latitude, lon: p.coords.longitude}}),
+    sans, {enableHighAccuracy: false, maximumAge: 300000, timeout: 8000});
+});

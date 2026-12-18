@@ -5,7 +5,8 @@ La paire de clés VAPID est créée par Ultron lui-même au premier lancement, d
 - relance à faire aujourd'hui (d'après l'Excel), du lundi au vendredi à 9 h ;
 - créneau de recherche de stage / alternance : le lundi à 8 h, un trou d'1 h dans les cours, ajouté en tâche ;
 - brief Bourse prêt (après l'appel de 18 h) ;
-- un service du homelab qui tombe (ou Proxmox injoignable), et quand il revient.
+- un service du homelab qui tombe (ou Proxmox injoignable), et quand il revient ;
+- vidange et contrôle technique : 14 jours avant, puis la veille.
 """
 from __future__ import annotations
 
@@ -161,10 +162,20 @@ def homelab() -> None:
         envoyer("Homelab : de retour", ", ".join(revenus) + " fonctionne de nouveau.", "/", "homelab")
 
 
+def entretien(maintenant: datetime) -> None:
+    """Vidange, contrôle technique : 14 jours avant, puis la veille (à partir de 9 h)."""
+    if maintenant.hour < 9:
+        return
+    from .pages import trajets
+    for e in trajets.entretien():
+        if e["dans"] in (14, 1) and _une_fois(f"entretien:{e['cle']}:{e['date']}:{e['dans']}"):
+            envoyer(f"{e['nom']} à prévoir", "Demain." if e["dans"] == 1 else "Dans 14 jours.", "/trajets", f"entretien-{e['cle']}")
+
+
 def verifier() -> None:
     """Appelé par le préchauffage (toutes les 4 min)."""
     n = db.now_local()
-    for f in (relances_du_jour, creneau_recherche):
+    for f in (relances_du_jour, creneau_recherche, entretien):
         try:
             f(n)
         except Exception:  # noqa: BLE001

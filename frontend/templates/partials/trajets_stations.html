@@ -1,0 +1,21 @@
+{# Stations : touche une station = Waze ouvre l'itinéraire vers elle. #}
+{% macro station(s) -%}
+<a class="c8 station" href="{{ s.waze }}" target="_blank" rel="noopener" title="Ouvrir dans Waze">
+  <span style="min-width:0;flex:1"><b style="display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.nom }}</b>
+    <span class="sub" style="display:block;font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.ville }}{% if s.km is not none %} · {{ s.km|string|replace('.', ',') }} km{% endif %}{% if s.min is defined and s.min is not none %} · {{ s.min }} min{% endif %}</span></span>
+  <span class="col" style="align-items:flex-end;gap:2px;flex:0 0 auto">
+    {% if s.e10 %}<span class="num" style="font-size:17px;font-weight:700">{{ '%.3f'|format(s.e10)|replace('.', ',') }} €</span><span class="sub" style="font-size:11px">SP95-E10</span>{% endif %}
+    {% if s.sp95 %}<span class="num sub" style="font-size:12px">SP95 {{ '%.3f'|format(s.sp95)|replace('.', ',') }} €</span>{% endif %}
+  </span>
+</a>
+{%- endmacro %}
+<div class="col" style="gap:8px">
+  <h2 class="eye">Mes stations <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{% if flux.ok %}prix du {{ flux.recupere_le[8:10] }}/{{ flux.recupere_le[5:7] }} · {{ flux.heure }}{% endif %}</span></h2>
+  {% for s in mes %}{{ station(s) }}{% else %}<div class="sub">{% if not flux.ok %}Prix indisponibles ({{ flux.erreur }}).{% else %}Stations favorites pas encore réglées.{% endif %}</div>{% endfor %}
+</div>
+<div class="col" style="gap:8px">
+  <h2 class="eye">Autour de moi</h2>
+  {% if pos %}{% for s in proches %}{{ station(s) }}{% else %}<div class="sub">Aucune station trouvée autour de toi.</div>{% endfor %}
+  {% else %}<div class="sub" data-pos-etat>Position du téléphone non partagée : seules tes stations s'affichent.</div>{% endif %}
+</div>
+{% if not tomtom %}<div class="meta">Distance à vol d'oiseau. Temps de route avec le trafic : clé TomTom à ajouter sur le homelab.</div>{% endif %}

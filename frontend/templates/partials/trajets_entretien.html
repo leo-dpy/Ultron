@@ -1,0 +1,12 @@
+<h2 class="eye">Entretien · Peugeot 308 SW</h2>
+{% for e in entretien %}
+<form class="row between station-e" style="gap:12px" hx-post="/trajets/entretien" hx-target="#entretien" hx-swap="innerHTML" hx-trigger="change">
+  <input type="hidden" name="cle" value="{{ e.cle }}">
+  <span class="col" style="gap:3px"><b style="font-size:14px">{{ e.nom }}</b>
+    <span class="sub" style="font-size:12px;{{ 'color:var(--red-tx)' if e.dans is not none and e.dans < 0 }}{{ 'color:var(--amber)' if e.dans is not none and 0 <= e.dans <= 30 }}">
+      {% if e.dans is none %}Date à saisir{% elif e.dans < 0 %}Dépassé de {{ -e.dans }} j{% elif e.dans == 0 %}Aujourd'hui{% else %}Dans {{ e.dans }} j{% endif %}</span></span>
+  <label class="sr" for="ent-{{ e.cle }}">Date : {{ e.nom }}</label>
+  <input id="ent-{{ e.cle }}" type="date" name="quand" value="{{ e.date }}" class="field num" style="width:160px;min-height:38px;padding:6px 10px">
+</form>
+{% endfor %}
+<div class="meta">Ultron te prévient 14 jours avant, puis la veille.</div>
