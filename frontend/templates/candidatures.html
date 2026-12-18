@@ -10,17 +10,17 @@
   </form>
 {% endblock %}
 {% block main %}
-<main class="main avec-barre" style="grid-template-rows:minmax(300px,40%) minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px">
-  <section class="card" id="demarchage" hx-get="/candidatures/demarchage?onglet={{ onglet }}" hx-trigger="ultron-demarchage from:body" hx-swap="innerHTML">
-    {% include "partials/cand_demarchage.html" %}
-  </section>
+<main class="main avec-barre cand-grille">
   <section class="card" id="liste" hx-get="/candidatures/liste" hx-trigger="ultron-maj from:body" hx-swap="innerHTML">
     {% include "partials/cand_liste.html" %}
   </section>
-  <section class="card" id="detail" style="grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:28px">
+  <section class="card" id="demarchage" style="min-height:0" hx-get="/candidatures/demarchage?onglet={{ onglet }}" hx-trigger="ultron-demarchage from:body" hx-swap="innerHTML">
+    {% include "partials/cand_demarchage.html" %}
+  </section>
+  <section class="card cand-detail" id="detail">
     {% if choix and choix.type == 'cand' %}{% include "partials/cand_fiche.html" %}
     {% elif choix and choix.type == 'entreprise' %}{% include "partials/cand_entreprise.html" %}
-    {% else %}<div class="sub" style="grid-column:1 / -1;align-self:center;text-align:center">Choisis une entreprise à démarcher ou une candidature.</div>{% endif %}
+    {% else %}<div class="sub" style="margin:auto;text-align:center">Choisis une candidature ou une entreprise à démarcher.</div>{% endif %}
   </section>
 </main>
 {% endblock %}

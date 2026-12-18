@@ -26,6 +26,7 @@ ajoute à la fin UN bloc ```action contenant une liste JSON d'actions proposées
 Actions possibles :
 - {"action":"tache_ajouter","libelle":"...","echeance":"Jeudi"}
 - {"action":"note_creneau","cle":"...","note":"..."}   (note sur un cours du planning)
+- {"action":"entreprise_ajouter","nom":"...","domaine":"Cyber|Réseau|ESN|Éditeur|DSI","ville":"..."}   (à démarcher)
 - {"action":"statut_candidature","entreprise":"...","statut":"Entretien|Refusé|Candidaté","date":"AAAA-MM-JJ","detail":"..."}
 - {"action":"relance_faite","entreprise":"...","date":"AAAA-MM-JJ"}
 Un brouillon de mail ou de message à copier : mets-le dans un bloc ```brouillon (Léo l'envoie lui-même).
@@ -33,6 +34,7 @@ Un brouillon de mail ou de message à copier : mets-le dans un bloc ```brouillon
 
 LIBELLES_ACTION = {
     "tache_ajouter": "Tâche", "note_creneau": "Note de planning", "statut_candidature": "Candidature",
+    "entreprise_ajouter": "Démarchage",
     "relance_faite": "Relance",
 }
 

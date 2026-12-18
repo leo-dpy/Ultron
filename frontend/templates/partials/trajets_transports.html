@@ -1,0 +1,21 @@
+{% for titre, d in sens %}
+<div class="col" style="gap:6px">
+  <h2 class="eye">{{ titre }}</h2>
+  {% if d.ok %}
+    {% for t in d.valeur %}
+    <div class="row between c6" style="background:var(--surf);padding:9px 12px;font-size:14px;gap:10px">
+      <span class="num" style="font-weight:700;{{ 'text-decoration:line-through;color:var(--tx3)' if t.supprime }}">{{ t.depart }}</span>
+      <span class="sub" style="flex:1">→ {{ t.arrivee }}</span>
+      {% if t.supprime %}<span class="tag red">Supprimé</span>{% elif t.retard %}<span class="tag amber">+{{ t.retard }} min</span>{% elif t.perturbe %}<span class="tag amber">Perturbé</span>{% else %}<span class="tag green">À l'heure</span>{% endif %}
+    </div>
+    {% else %}<div class="sub">Pas de train direct prévu.</div>{% endfor %}
+  {% else %}<div class="sub">{{ 'Clé SNCF à ajouter sur le homelab.' if 'clé' in d.erreur else 'Horaires indisponibles.' }}</div>{% endif %}
+</div>
+{% endfor %}
+<div class="col" style="gap:6px">
+  <h2 class="eye">Métro · Lille-Flandres → Croix-Centre</h2>
+  {% if metro.ok %}
+    {% for p in metro.valeur %}<div class="warn" style="font-size:13px;line-height:1.45">{{ p.titre }}{% if p.fin %} <span class="sub">· jusqu'à {{ p.fin[11:16] or p.fin }}</span>{% endif %}</div>
+    {% else %}<div class="row" style="gap:8px;font-size:14px"><span class="d" style="background:var(--green)"></span>Aucune perturbation signalée</div>{% endfor %}
+  {% else %}<div class="sub">Info trafic indisponible.</div>{% endif %}
+</div>

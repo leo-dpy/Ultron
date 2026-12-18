@@ -10,7 +10,8 @@
 </a>
 {%- endmacro %}
 <div class="col" style="gap:8px">
-  <h2 class="eye">Mes stations <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{% if flux.ok %}prix du {{ flux.recupere_le[8:10] }}/{{ flux.recupere_le[5:7] }} · {{ flux.heure }}{% endif %}</span></h2>
+  <h2 class="eye">Mes stations <span class="row" style="gap:8px"><span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{% if flux.ok %}prix du {{ flux.recupere_le[8:10] }}/{{ flux.recupere_le[5:7] }} · {{ flux.heure }}{% endif %}</span>
+    <button type="button" class="btn btn-s" style="text-transform:none;letter-spacing:0" data-trajets-maj>Actualiser</button></span></h2>
   {% for s in mes %}{{ station(s) }}{% else %}<div class="sub">{% if not flux.ok %}Prix indisponibles ({{ flux.erreur }}).{% else %}Stations favorites pas encore réglées.{% endif %}</div>{% endfor %}
 </div>
 <div class="col" style="gap:8px">

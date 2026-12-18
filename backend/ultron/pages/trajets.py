@@ -11,7 +11,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
 from .. import db
-from ..collectors import carburant
+from ..collectors import carburant, transports
 
 router = APIRouter()
 ENTRETIEN = (("vidange", "Vidange"), ("ct", "Contrôle technique"))
@@ -72,3 +72,13 @@ def entretien_enregistrer(request: Request, cle: str = Form(...), quand: str = F
         except ValueError:
             pass
     return _web().fragment(request, "partials/trajets_entretien.html", entretien=entretien())
+
+
+@router.get("/trajets/transports", response_class=HTMLResponse)
+def bloc_transports(request: Request) -> HTMLResponse:
+    """Train Orchies <-> Lille-Flandres (dans l'ordre du moment : aller le matin, retour l'après-midi) et métro."""
+    aller, retour = transports.trains("orchies", "lille"), transports.trains("lille", "orchies")
+    sens = [("Orchies → Lille-Flandres", aller), ("Lille-Flandres → Orchies", retour)]
+    if db.now_local().hour >= 14:
+        sens.reverse()
+    return _web().fragment(request, "partials/trajets_transports.html", sens=sens, metro=transports.metro())

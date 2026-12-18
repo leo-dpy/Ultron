@@ -150,13 +150,35 @@
   document.addEventListener('DOMContentLoaded', verifier);
 })();
 
-// Trajets : une seule lecture de la position, à l'ouverture de la page (jamais en continu)
-document.addEventListener('DOMContentLoaded', () => {
-  const z = document.querySelector('[data-geo]');
-  if (!z || !window.htmx) return;
-  const sans = () => htmx.ajax('GET', z.dataset.geo, {target: z, swap: 'innerHTML'});
-  if (!('geolocation' in navigator)) return sans();
-  navigator.geolocation.getCurrentPosition(
-    (p) => htmx.ajax('POST', z.dataset.geo, {target: z, swap: 'innerHTML', values: {lat: p.coords.latitude, lon: p.coords.longitude}}),
-    sans, {enableHighAccuracy: false, maximumAge: 300000, timeout: 8000});
-});
+// Trajets : prix et position lus une seule fois par jour, puis gardés sur le téléphone (pas de relecture
+// à chaque retour sur l'onglet) ; « Actualiser » relit tout.
+(() => {
+  const CLE = 'ultron-trajets', jour = () => new Date().toISOString().slice(0, 10);
+  function charger(z) {
+    const sans = () => htmx.ajax('GET', z.dataset.geo, {target: z, swap: 'innerHTML'});
+    if (!('geolocation' in navigator)) return sans();
+    navigator.geolocation.getCurrentPosition(
+      (p) => htmx.ajax('POST', z.dataset.geo, {target: z, swap: 'innerHTML', values: {lat: p.coords.latitude, lon: p.coords.longitude}}),
+      sans, {enableHighAccuracy: false, maximumAge: 300000, timeout: 8000});
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const z = document.querySelector('[data-geo]');
+    if (!z || !window.htmx) return;
+    let memo = null;
+    try { memo = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (x) { memo = null; }
+    if (memo && memo.jour === jour() && memo.html) { z.innerHTML = memo.html; htmx.process(z); return; }
+    charger(z);
+  });
+  document.addEventListener('htmx:afterSwap', (e) => {
+    if (e.detail.target && e.detail.target.matches('[data-geo]')) {
+      try { localStorage.setItem(CLE, JSON.stringify({jour: jour(), html: e.detail.target.innerHTML})); } catch (x) { /* rien */ }
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-trajets-maj]')) return;
+    try { localStorage.removeItem(CLE); } catch (x) { /* rien */ }
+    const z = document.querySelector('[data-geo]');
+    z.innerHTML = '<div class="steps"><div class="step live"><span class="d"></span>Lecture des prix…</div></div>';
+    charger(z);
+  });
+})();

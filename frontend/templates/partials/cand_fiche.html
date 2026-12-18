@@ -1,19 +1,18 @@
 {% set TAGS = {'Refusé':'', 'Retard':'amber', 'Entretien':'green', 'Candidaté':'blue', '?':''} %}
-<div class="scroll col" style="gap:16px">
-  <div class="row between" style="align-items:flex-start;gap:16px">
-    <div><h2 style="font:700 24px var(--fh)">{{ c.entreprise }}</h2>
-      <div class="sub" style="margin-top:6px">{{ c.poste }}{{ ' · ' ~ c.lieu if c.lieu }}{% set lien = (c.excel or {}).get('lien') %}{% if lien %} · <a href="{{ lien }}" target="_blank" rel="noopener" style="color:var(--red-soft)">offre en ligne</a>{% endif %}</div></div>
-    <span class="tag {{ TAGS.get(c.statut, '') }}" style="font-size:12px;padding:7px 12px">{{ c.statut }}</span>
+<div class="fiche-tete">
+  <div class="row between wrap" style="align-items:flex-start;gap:10px 16px">
+    <div style="min-width:0"><h2 style="font:700 22px var(--fh)">{{ c.entreprise }}</h2>
+      <div class="sub" style="margin-top:4px">{{ c.poste }}{{ ' · ' ~ c.lieu if c.lieu }}{% set lien = (c.excel or {}).get('lien') %}{% if lien %} · <a href="{{ lien }}" target="_blank" rel="noopener" style="color:var(--red-soft)">offre en ligne</a>{% endif %}</div></div>
+    <span class="tag {{ TAGS.get(c.statut, '') }}" style="font-size:12px;padding:7px 12px">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
-    {% for k, v, fait in etapes %}<div style="border-top:3px solid {{ 'var(--red)' if fait else 'var(--off)' }};padding-top:10px"><div class="eye" style="{{ 'color:var(--tx)' if fait }}">{{ k }}</div><div class="num sub" style="margin-top:4px">{{ v }}</div></div>{% endfor %}
-  </div>
-  <div class="row wrap" style="gap:8px">
-    <button class="btn" onclick="const f=document.getElementById('chat-in');f.placeholder='Colle ici le mail reçu, puis Entrée';f.focus()">Réponse reçue</button>
-    <button class="btn" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Entretien"}' hx-target="#chat" hx-swap="innerHTML">Entretien</button>
-    <button class="btn" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Refusé"}' hx-target="#chat" hx-swap="innerHTML">Refusé</button>
+  <div class="row between wrap" style="gap:12px 20px;align-items:flex-end">
+    <div class="etapes">{% for k, v, fait in etapes %}<div style="border-top:3px solid {{ 'var(--red)' if fait else 'var(--off)' }}"><span class="eye" style="{{ 'color:var(--tx)' if fait }}">{{ k }}</span><span class="num sub">{{ v }}</span></div>{% endfor %}</div>
+    <div class="row wrap" style="gap:8px">
+      <button class="btn btn-s" onclick="const f=document.getElementById('chat-in');f.placeholder='Colle ici le mail reçu, puis Entrée';f.focus()">Réponse reçue</button>
+      <button class="btn btn-s" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Entretien"}' hx-target="#chat" hx-swap="innerHTML">Entretien</button>
+      <button class="btn btn-s" hx-post="/candidatures/proposer/{{ c.cle|urlencode }}" hx-vals='{"statut":"Refusé"}' hx-target="#chat" hx-swap="innerHTML">Refusé</button>
+    </div>
   </div>
   {% if not (cv and cv.lisible) %}<div class="warn" style="font-size:13px">Aucun CV dans Ultron : « Ajouter mon CV » en haut.</div>{% endif %}
-  {% if c.excel %}<div class="meta">Source : Excel « Suivi de Candidatures », feuille {{ c.excel.feuille|default('?') }}{{ ', ligne ' ~ c.excel.ligne if c.excel.ligne }}</div>{% endif %}
 </div>
 {% set k = c.cle %}{% set nom = c.entreprise %}{% include "partials/cand_chat_bloc.html" %}

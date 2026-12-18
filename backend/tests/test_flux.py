@@ -401,3 +401,21 @@ def test_trajets_carburant(c, monkeypatch):
     assert "Trajets" in c.get("/trajets").text
     c.post("/trajets/entretien", data={"cle": "vidange", "quand": "2027-03-01"})
     assert db.reglage("entretien:vidange") == "2027-03-01"
+
+
+def test_trajets_transports(c, monkeypatch):
+    from ultron.collectors import Donnee, transports
+    monkeypatch.delenv("SNCF_KEY", raising=False)
+    assert "Clé SNCF à ajouter" in c.get("/trajets/transports").text
+    monkeypatch.setattr(transports, "trains", lambda de, vers, n=3: Donnee(
+        [{"depart": "07:42", "arrivee": "08:05", "retard": 6, "supprime": False, "perturbe": True, "train": "K"},
+         {"depart": "08:12", "arrivee": "08:35", "retard": 0, "supprime": True, "perturbe": False, "train": "K"}], "SNCF", "", True))
+    monkeypatch.setattr(transports, "metro", lambda: Donnee([], "Ilévia", "", True))
+    r = c.get("/trajets/transports").text
+    assert "+6 min" in r and "Supprimé" in r and "Aucune perturbation" in r
+
+
+def test_ajouter_entreprise_par_ultron():
+    from ultron import actions
+    actions.executer({"action": "entreprise_ajouter", "nom": "Thales", "domaine": "Cyber", "ville": "Lille"})
+    assert db.row("SELECT statut FROM entreprises WHERE cle='thales'")["statut"] == "a_contacter"

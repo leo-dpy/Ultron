@@ -11,18 +11,17 @@
 {% else %}
 {% set nref = cands|selectattr('statut', 'equalto', 'Refusé')|list|length %}
 <h2 class="eye">Mes candidatures <span class="sub" style="text-transform:none;letter-spacing:0;font-weight:600">{{ cands|length - nref }} en cours · {{ nref }} refusée{{ 's' if nref > 1 }}</span></h2>
-<div class="scroll" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding-right:4px">
-  {% set TAGS = {'Refusé':'', 'Retard':'amber', 'Entretien':'green', 'Candidaté':'blue', '?':''} %}
+<div class="tuiles">
+  {% set COUL = {'Refusé':'var(--tx3)', 'Retard':'var(--amber)', 'Entretien':'var(--green)', 'Candidaté':'var(--blue)', '?':'var(--tx3)'} %}
   {% for c in cands %}
   {% set on = choix and choix.type == 'cand' and choix.c.cle == c.cle %}
-  <button class="c8 cand-item {{ 'ring' if c.statut == 'Retard' }} {{ 'sel' if on }}" data-cle="{{ c.cle }}" hx-get="/candidatures/fiche/{{ c.cle|urlencode }}" hx-target="#detail" hx-swap="innerHTML"
+  <button class="c6 cand-item tuile-c {{ 'ring' if c.statut == 'Retard' }} {{ 'sel' if on }} {{ 'refus' if c.statut == 'Refusé' }}" data-cle="{{ c.cle }}" hx-get="/candidatures/fiche/{{ c.cle|urlencode }}" hx-target="#detail" hx-swap="innerHTML"
     hx-on::after-request="document.querySelectorAll('.cand-item').forEach(b=>b.classList.toggle('sel', b===this))"
-    style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;min-height:46px;flex:0 0 auto;cursor:pointer;color:var(--tx);text-align:left;border:0;
-      {% if c.statut == 'Retard' %}--rc:var(--amber-bg);--rf:var(--surf);{% elif c.statut == 'Refusé' %}background:transparent;{% else %}background:var(--surf);{% endif %}">
-    <span style="font-size:14px;{{ 'color:var(--tx2)' if c.statut == 'Refusé' else 'font-weight:700' }}">{{ c.entreprise }}</span>
-    <span class="tag {{ TAGS.get(c.statut, '') }}">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
+    style="{{ '--rc:var(--amber-bg);--rf:var(--surf);' if c.statut == 'Retard' }}" title="{{ c.entreprise }}{{ ' · ' ~ c.poste if c.poste }}">
+    <b>{{ c.entreprise }}</b>
+    <span style="color:{{ COUL.get(c.statut, 'var(--tx3)') }}">{{ c.statut }}{{ ' · ' ~ c.refus_le if c.refus_le }}</span>
   </button>
-  {% else %}<div class="sub">Rien à afficher : clique sur « Actualiser » pour lire l'Excel.</div>{% endfor %}
+  {% else %}<div class="sub" style="grid-column:1 / -1">Rien à afficher : clique sur « Actualiser » pour lire l'Excel.</div>{% endfor %}
 </div>
 <style>
 /* sélection : même effet pour toutes (fin cadre rouge biseauté, fond rouge léger), refusées comprises */

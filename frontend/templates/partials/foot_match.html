@@ -17,18 +17,19 @@
   <section class="card" style="flex:1 0 auto;gap:8px;padding:16px 20px">
     <h2 class="eye">5 derniers matchs <span style="text-transform:none;letter-spacing:0;font:600 12px var(--fb)"><span style="color:var(--red-soft)">{{ m.dom.court }}</span> · <span style="color:var(--blue)">{{ m.ext.court }}</span></span></h2>
     {% set lignes = [('Buts marqués', sdom.bm, sext.bm, ''), ('Buts encaissés', sdom.be, sext.be, ''), ('Tirs / match', sdom.tirs, sext.tirs, ''), ('Tirs cadrés / match', sdom.cadres, sext.cadres, ''), ('Possession', sdom.poss, sext.poss, '%')] %}
+    <div class="stats5">
     {% for k, a, b, u in lignes %}
       {% if a is not none and b is not none %}
-      <div style="display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;font-size:13px;line-height:1.2">
+      <div class="stat5">
         <b class="num">{{ a|fr(1 if a is float and a != a|int else 0) }}{{ ' ' ~ u if u }}</b>
-        <div><div class="sub" style="text-align:center;margin-bottom:3px;font-size:12px">{{ k }}</div>
-          <div class="row" style="gap:3px;height:6px">{% set t = (a + b) or 1 %}<div style="flex:{{ (a or 0.01) }};height:6px;background:var(--red)"></div><div style="flex:{{ (b or 0.01) }};height:6px;background:var(--blue)"></div></div></div>
+        <div><div class="sub">{{ k }}</div>
+          <div class="row" style="gap:4px;height:8px"><div style="flex:{{ (a or 0.01) }};height:8px;background:var(--red)"></div><div style="flex:{{ (b or 0.01) }};height:8px;background:var(--blue)"></div></div></div>
         <b class="num" style="text-align:right">{{ b|fr(1 if b is float and b != b|int else 0) }}{{ ' ' ~ u if u }}</b></div>
       {% else %}
-      <div class="row between" style="font-size:13px;padding:1px 0"><span class="sub">{{ k }}</span><span class="tag amber">Indisponible · ESPN</span></div>
+      <div class="row between" style="font-size:14px"><span class="sub">{{ k }}</span><span class="tag amber">Indisponible · ESPN</span></div>
       {% endif %}
     {% endfor %}
-    {{ ui.src(sdom.source) }}
+    </div>
   </section>
 </div>
 <div class="col" style="gap:12px;min-height:0">

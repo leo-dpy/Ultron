@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% import "partials/ui.html" as ui %}
 {% block title %}Ultron · Trajets{% endblock %}
-{% block header_right %}<span class="sub hide-m">Carburant et entretien · prix officiels, relevés le matin</span>{% endblock %}
+{% block header_right %}<span class="sub hide-m">Carburant, train, métro et entretien</span>{% endblock %}
 {% block main %}
 <main class="main avec-barre" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px">
   <section class="card scroll" id="stations" style="gap:18px;min-height:0" data-geo="/trajets/stations">
     <div class="steps"><div class="step live"><span class="d"></span>Lecture des prix…</div></div>
   </section>
-  <section class="card" id="entretien" style="gap:14px;align-self:start">{% include "partials/trajets_entretien.html" %}</section>
+  <div class="col" style="gap:20px;min-height:0">
+    <section class="card scroll" id="transports" style="gap:16px;min-height:0;flex:1 1 auto" hx-get="/trajets/transports" hx-trigger="load" hx-swap="innerHTML">
+      <div class="steps"><div class="step live"><span class="d"></span>Horaires des trains…</div></div></section>
+    <section class="card" id="entretien" style="gap:14px;flex:0 0 auto">{% include "partials/trajets_entretien.html" %}</section>
+  </div>
 </main>
 {% endblock %}

@@ -1,6 +1,7 @@
 """Application FastAPI : gabarits, filtres et routes communes (demandes, actions)."""
 from __future__ import annotations
 
+import json
 import asyncio
 import logging
 import re
@@ -247,7 +248,7 @@ def valider_action(request: Request, did: int, idx: int) -> HTMLResponse:
     demandes.marquer_faite(did, idx)
     d = demandes.lire(did)
     resp = fragment(request, "partials/action.html", d=d, a=a, idx=idx, fait_msg=msg + " · " + db.now_iso()[11:16])
-    resp.headers["HX-Trigger"] = "ultron-maj"     # les cartes concernées se rechargent
+    resp.headers["HX-Trigger"] = json.dumps({"ultron-maj": "", "ultron-demarchage": ""})     # les cartes concernées se rechargent
     return resp
 
 

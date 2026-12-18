@@ -3,9 +3,11 @@
 {% block title %}Ultron · Trajets{% endblock %}
 {% block main %}
 <header style="padding:0 4px"><h1 style="font:700 26px var(--fh)">Trajets</h1>
-  <div class="sub" style="margin-top:6px">Carburant et entretien</div></header>
+  <div class="sub" style="margin-top:6px">Carburant, train, métro et entretien</div></header>
 <section class="card" id="stations" style="gap:18px" data-geo="/trajets/stations">
   <div class="steps"><div class="step live"><span class="d"></span>Lecture des prix…</div></div>
 </section>
+<section class="card" id="transports" style="gap:16px" hx-get="/trajets/transports" hx-trigger="load" hx-swap="innerHTML">
+  <div class="steps"><div class="step live"><span class="d"></span>Horaires des trains…</div></div></section>
 <section class="card" id="entretien" style="gap:14px">{% include "partials/trajets_entretien.html" %}</section>
 {% endblock %}
